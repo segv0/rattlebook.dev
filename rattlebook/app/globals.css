@@ -1,0 +1,5 @@
+/* Keep it quiet: one accent color, generous reading width, simple sidebar. */
+.rd-logo { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+.rd-footer { font-size: .85rem; opacity: .75; }
+.x\:text-xs, footer { font-size: .85rem; }
+article p, article li { line-height: 1.75; }

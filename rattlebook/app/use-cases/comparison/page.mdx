@@ -1,0 +1,36 @@
+---
+title: Compared with other verified languages
+description: How Rattle relates to Rust, Verus, Dafny, F*, SPARK, CompCert and Lean.
+---
+
+import { Callout } from 'nextra/components'
+
+# Compared with other verified languages
+
+Rattle is not the first attempt at verified software. What sets it apart is the **combination**: Rust-like systems code, dependent-type contracts, verified `unsafe`, and a verified optimising backend, all in one toolchain.
+
+<Callout>
+  A simplified community comparison. Each tool below is far richer than one row can show, and many have years of production use that Rattle lacks. Corrections are welcome.
+</Callout>
+
+| | Source language | How proofs work | Where the guarantee ends | Maturity |
+|---|---|---|---|---|
+| **Rattle** | Rust-like, dependent types | AnTT proofs plus tactics; compiler generates goals | **x86-64 executable** (for programs without FFI; front end trusted) | Research preview, Dec 2026 |
+| **Rust** | Rust | Type system and borrow checker; no functional specs | Safe-code memory safety; `unsafe` and LLVM trusted | Production |
+| **Verus** | Rust | SMT-based verification of Rust with specs | Rust source; rustc/LLVM trusted | Research, used in systems projects |
+| **Dafny** | Dafny | SMT-based (Boogie/Z3) | Dafny source; compiles to C#, Go, Java etc., compilers trusted | Mature, used in industry |
+| **F\* / Low\*** | F\* | Dependent types plus SMT | Extracted C (e.g. HACL\*); the C compiler trusted | Mature in crypto |
+| **SPARK (Ada)** | Ada subset | Absence of runtime errors, functional contracts | Ada source; compiler trusted | Production in safety-critical industries |
+| **CompCert** | C | Verified compiler (Coq) | Assembly, **for a correct C program**; proving the C program correct is separate | Production in aerospace and similar |
+| **Lean 4** | Lean | Dependent type theory | Lean proofs; compiled code via C, trusted | Mature proof assistant |
+
+## What is genuinely new in Rattle
+
+1. **Proofs plus a verified optimiser in one language.** CompCert verifies a compiler, Verus and SPARK verify programs. Rattle does both, so a program proof reaches the binary through O3 optimisation.
+2. **Verified `unsafe` and inline assembly.** Low-level escape hatches are covered by the same proofs instead of being trusted.
+3. **Rust compatibility as an on-ramp.** The dialect gives existing Rust-style code memory-safety proofs, often with no manual effort.
+4. **Designed for AI-written proofs.** Upstream's bet is that stronger models will prove ever more complex programs, so specs become the human's main job.
+
+## What it doesn't have yet
+
+Production users, an ecosystem, a package manager, platforms beyond x86-64 Linux, verified FFI, timing guarantees and an independent security audit. Its trusted base also includes a **new** proof-checker kernel that no person has yet read line by line.

@@ -1,0 +1,40 @@
+---
+title: Starting without proofs
+description: Get memory-safety proofs for ordinary Rust-style code first.
+---
+
+import { Callout } from 'nextra/components'
+
+# Starting without proofs
+
+The easiest way in is the **Rust dialect**. Turn it on with `#![dialect(Rust)]` in a module, or simply by naming a file `.rs`.
+
+In the dialect, operations behave like Rust at run time instead of demanding proofs:
+
+- overflow and out-of-bounds indexing **panic** (and a panic aborts the process),
+- floats can be **NaN**,
+- every type you declare can be **dropped**.
+
+Rattle proves this function safe with no contracts and no handwritten proofs:
+
+```rust filename="src/normalize.rs"
+fn normalize(word: &str) -> String {
+    word.chars()
+        .filter(|c| c.is_alphabetic())
+        .collect::<String>()
+        .to_lowercase()
+}
+```
+
+<Callout type="info">
+  "Safe" here means **no undefined behaviour**. It does not mean correct: the function may still panic, loop forever or return the wrong answer. Correctness comes from [contracts](/guide/contracts).
+</Callout>
+
+## A sensible adoption path
+
+1. **Port or write code in the dialect** (`.rs`). Get it building and memory-safe.
+2. **Rename the hot or critical files to `.rt`** and add `#![dialect(Rust)]` where you still want Rust behaviour.
+3. **Add contracts** to the functions that matter, starting with `#[never_panics]` and simple `ensures` clauses.
+4. **Drop the dialect** in modules where you want overflow and indexing to be proven rather than checked at run time, which also removes their run-time cost.
+
+See [The Rust dialect](/from-rust/dialect) for the full list of differences and limits.

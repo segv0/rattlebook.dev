@@ -1,0 +1,44 @@
+---
+title: Using Rattle with AI
+description: Let coding models write Rattle code and proofs.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Using Rattle with AI
+
+Rattle was designed with AI-written code in mind. The repository's top-level `skills/` folder contains **two skills in the Agent Skills format**. Upstream's advice is to give both to the model you work with.
+
+<Steps>
+
+### Copy the skills
+
+Copy the two folders from [`skills/`](https://github.com/anthropics/rattle/tree/main/skills) into your coding tool's skills folder. Any tool that supports the Agent Skills format can load them.
+
+### Describe the contract, not the code
+
+Ask for the behaviour you want as a contract: what must hold before and after, whether it must be `#[total]`.
+
+### Let the build be the judge
+
+The model iterates until `bazel build` passes. A passing build means every proof checks.
+
+</Steps>
+
+## Why this works well
+
+Normally, reviewing AI-written code means reading all of it. In Rattle:
+
+- **Proofs can't contain holes or add axioms.** If they check, they're valid. You don't have to read them.
+- **Specs can't depend on proofs.** The model can't make a proof pass by quietly changing the spec it proves.
+- **What remains for you:** the contracts in `src/`, the definitions in `specs/`, any imported `lemmas/`, and the **axioms printed by the build**.
+
+<Callout type="warning">
+  The model can still write a **weak contract**: one that is true but says too little. Review contracts as carefully as you'd review an API. See the [review checklist](/security/checklist).
+</Callout>
+
+## Prompt ideas
+
+- *"Optimise `parse_header` for speed. Do not change its contract."*
+- *"Strengthen the contract of `normalize` to state that the output is lowercase and alphabetic, then prove it."*
+- *"Port this Rust module to the Rattle dialect, then make `checksum` `#[total]`."*

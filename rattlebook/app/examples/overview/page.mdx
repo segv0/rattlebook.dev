@@ -1,0 +1,28 @@
+---
+title: Examples
+description: Verified programs that ship with Rattle.
+---
+
+import { Cards } from 'nextra/components'
+
+# Examples
+
+Upstream ships three larger verified programs in `examples/` and many smaller ones in `tests/programs/`.
+
+| Example | What it shows | Upstream README |
+|---|---|---|
+| **zlib** | A compressor and decompressor proven to match a reference decoder, with optional AVX-512 assembly kernels | [`examples/zlib`](https://github.com/anthropics/rattle/blob/main/rattle/examples/zlib/README.md) |
+| **exprc** | A compiler written and verified in Rattle | [`examples/exprc`](https://github.com/anthropics/rattle/blob/main/rattle/examples/exprc/README.md) |
+| **Ray tracer** | Verified numeric and geometric code that upstream calls competitive with industry ray tracers on millions of shapes (preliminary) | [`examples/ray_tracer`](https://github.com/anthropics/rattle/blob/main/rattle/examples/ray_tracer/README.md) |
+| **tests/programs** | Smaller verified programs, including `cat` and `vec` | [`tests/programs`](https://github.com/anthropics/rattle/blob/main/rattle/tests/programs/README.md) |
+| **tests/first_programs/bank** | A small program used in the unproved-build walkthrough | [`tests/first_programs`](https://github.com/anthropics/rattle/tree/main/rattle/tests/first_programs) |
+
+## Run the smallest one
+
+```bash
+echo hello | bazel run //tests/programs/cat
+```
+
+<Cards>
+  <Cards.Card title="Walkthrough: Verified zlib" href="/examples/zlib" />
+</Cards>

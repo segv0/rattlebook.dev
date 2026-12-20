@@ -1,0 +1,86 @@
+---
+title: Use Cases
+description: Practical areas where Rattle's guarantees pay off, and where they don't.
+---
+
+import { Callout } from 'nextra/components'
+
+# Where Rattle fits
+
+Rattle's value is in one property: **a proof about your program that still holds for the binary you ship**, without making you give up systems-level control or performance. This page maps that property to practical work.
+
+<Callout type="warning">
+  This is the community's analysis, not upstream guidance. Rattle is a research preview and **not for production or deployment**. Read these as places to prototype, research and learn, and as a picture of where verified systems languages are heading.
+</Callout>
+
+## Strong fits
+
+### 1. Parsers, decoders and file formats
+
+Code that reads untrusted bytes is where memory bugs become security holes. Rattle can prove a decoder has no undefined behaviour **and** matches a reference specification.
+
+The flagship demo is a **verified zlib** whose `decompress` is proven to return exactly what a simple reference decoder returns, and whose `compress` output is proven to round-trip. All three implementations, one with hand-written AVX-512 kernels, prove the same theorem. → [Verified zlib](/examples/zlib)
+
+*Good targets:* image and archive formats, protocol framing, serialisation (varints, TLV, CBOR-like formats), config parsers.
+
+### 2. Performance-critical kernels you'd normally write `unsafe`
+
+In Rust, the fastest code often lives in `unsafe` blocks or SIMD intrinsics you have to trust. In Rattle:
+
+- `unsafe` is verified along with everything else.
+- `Simd<T, N>` has defined lane semantics.
+- In the zlib example, `asm fn` kernels are proven equal to their Rattle bodies and to their machine code.
+- Bounds and overflow checks disappear because they are proven instead of checked at run time.
+
+*Good targets:* compression, checksums, codecs, numeric kernels, hashing.
+
+### 3. Compilers and interpreters
+
+A miscompiling optimiser silently breaks every program it builds. Rattle's own compiler is written in Rattle, and the examples include `exprc`, a verified compiler. → [Examples](/examples/overview)
+
+*Good targets:* DSL compilers, bytecode VMs, query engines, regex engines.
+
+### 4. Code written by AI models
+
+This is the use case upstream emphasises. When a model writes code, the hard part is trusting it. Rattle changes the review job: **proofs can't contain holes or add axioms**, so you review the **contracts and specs**, not the implementation or the proofs. The repo ships two Agent Skills so a coding model can write Rattle code together with its proofs. → [Using Rattle with AI](/ai-agents)
+
+*Good targets:* letting an agent optimise or refactor a module while the contract stays fixed. If the build passes, the new version still meets the spec.
+
+### 5. Concurrency without deadlocks
+
+`Mutex<T, Leveled>` lets you prove lock ordering, ruling out deadlocks (for programs whose `main` is `#[total]`). Data-race freedom comes from the absence of undefined behaviour "for any input and any thread schedule".
+
+*Good targets:* lock-heavy data structures and work schedulers, pure computational pipelines.
+
+### 6. Teaching and research in verification
+
+Rattle puts the whole stack in one place: language, program logic, proof assistant, verified backend and a formal x86/Linux model. It is a good way to learn how end-to-end verification works and how much of it can be automated.
+
+## Weak fits (today)
+
+| Situation | Why |
+|---|---|
+| Anything in production | Upstream: not maintained, not audited, not for deployment. |
+| Verifying untrusted or hostile code | Explicitly out of scope in the threat model. |
+| Heavy IO, networking servers | IO contracts describe system calls only; total code does no IO; no `mmap`/`io_uring`. |
+| Projects living on crates.io | No package manager, no proc macros, no build scripts. |
+| macOS, Windows, ARM, embedded | x86-64 Linux only. |
+| Lots of FFI | Each foreign contract is an axiom, and no theorem covers the resulting executable. |
+| Timing or side-channel guarantees | The proofs say nothing about time, memory use or side channels. That rules out constant-time crypto claims. |
+
+## A practical pattern: a verified core, a thin shell
+
+Since `main` must be `#[unconfined]` to do IO, and IO is where guarantees weaken, structure programs as:
+
+```text
+┌──────────────────────────┐
+│ main (#[unconfined])      │  read input, write output
+├──────────────────────────┤
+│ core logic (#![total])    │  proven: no panics, terminates,
+│                           │  meets its ensures-contracts
+└──────────────────────────┘
+```
+
+The verified zlib uses this shape: the library crate is `#![total]`, and only the command-line `main` touches the outside world.
+
+Next: [Compared with other verified languages](/use-cases/comparison).

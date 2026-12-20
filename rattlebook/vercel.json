@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "redirects": [
+    { "source": "/from-rust", "destination": "/from-rust/overview" },
+    { "source": "/use-cases", "destination": "/use-cases/overview" },
+    { "source": "/examples", "destination": "/examples/overview" }
+  ]
+}

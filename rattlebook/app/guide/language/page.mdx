@@ -1,0 +1,69 @@
+---
+title: Language semantics
+description: The core rules where Rattle departs from Rust.
+---
+
+import { Callout } from 'nextra/components'
+
+# Language semantics
+
+Rattle looks like Rust, but several rules change because the language is built around proofs.
+
+## Operators need proofs
+
+Arithmetic, indexing, casts and float operations create **proof obligations**, not run-time checks. `a + b` on a `u8` asks you to prove the sum fits. `v[i]` asks you to prove `i` is in bounds.
+
+This is why the upstream README's example `Vec` accessor has **no bounds check**: every caller proves the index is in range. The safety check moves from run time to compile time.
+
+<Callout>
+  Want Rust's behaviour instead (panic on overflow)? Use the [Rust dialect](/from-rust/dialect) for that module.
+</Callout>
+
+## Types are linear unless they implement `Drop`
+
+| Kind | Can be dropped? | Can be copied? |
+|---|---|---|
+| **Linear** (default) | No, must be consumed explicitly | No |
+| **Affine** (`#[derive(Drop)]`) | Yes | No |
+| **`Copy`** | Yes | Yes |
+
+```rust
+#[derive(Drop)]
+struct Pause {
+    is_over: bool,
+}
+```
+
+Linear types make it impossible to silently forget a value, which is useful for resources such as handles, tokens or obligations.
+
+## Panics abort
+
+A panic **kills the process**. There is no unwinding and destructors do not run.
+
+## Monomorphisation is optional
+
+Generic code can be compiled once and dispatched at run time, or specialised per type as in Rust.
+
+## Every type has a size
+
+`str`, `[T]` and `dyn Trait` are **not types** in Rattle. Pointers to them are library structs. You will still write `&str` and `&[u8]` as usual.
+
+## Threads
+
+- A plain `Mutex` needs no proofs but may deadlock.
+- `Mutex<T, Leveled>` gives each lock a numeric level. You prove that code acquires locks from **highest to lowest** level and releases every guard, which rules out deadlock.
+- A program is proven deadlock-free only if `main` is `#[total]`, which means it does no IO.
+- Unlike Rust, `lock()` and `join()` don't need `unwrap()`.
+- `JoinHandle`s can be detached.
+
+## Pinning and async
+
+Rattle has `&pin mut` references and its own rules for async blocks and closures.
+
+## SIMD
+
+`Simd<T, N>` operations come with defined lane semantics, so vectorised code can be verified like scalar code.
+
+## Other features
+
+Trait laws (for example, `Ord` really is a total order), named impls, closure contracts, verified `unsafe` code, inline assembly and borrow checking. The [upstream guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md) covers each, and macros have their own reference in [`docs/MACROS.md`](https://github.com/anthropics/rattle/blob/main/rattle/docs/MACROS.md).

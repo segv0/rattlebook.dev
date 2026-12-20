@@ -1,0 +1,70 @@
+---
+title: The Rust dialect
+description: Rust runtime behaviour inside Rattle, and what it proves.
+---
+
+import { Callout } from 'nextra/components'
+
+# The Rust dialect
+
+The dialect lets Rattle code use Rust's run-time behaviour (panics, wrapping casts, NaN, loose comparisons) instead of Rattle's stricter rules. It is the fastest route from existing Rust to verified memory safety.
+
+## Turning it on
+
+- **Per file:** any file ending in `.rs` is in the dialect. Plain Rattle files use `.rt`.
+- **Per module:** put `#![dialect(Rust)]` in the module. Submodules inherit it unless one says `#![dialect(Rattle)]`.
+
+```rust
+mod m { #![dialect(Rust)] .. }
+```
+
+`mod name;` finds `name.rt`, `name.rs` or `name/mod.rs`. Having two of them is an error.
+
+## What changes
+
+| Behaviour | Dialect | Plain Rattle |
+|---|---|---|
+| Overflow, divide by zero, bad shift, bad index | Panic (abort) | Proof obligation |
+| `&s[i..j]` | Behaves like `s.get(i..j).unwrap()` | Proof obligation |
+| Integer cast `a as T` | Truncates | Needs a proof |
+| Float → integer cast | Saturates | Needs a proof |
+| Floats | May be NaN | Stricter rules |
+| `Ord`, `<`, `HashMap`, `sort()` | Loose versions with no laws | Lawful traits |
+| `struct S` | Droppable without `derive` | Linear unless `#[derive(Drop)]` |
+| `main` without clauses | Unconfined (may do IO) | Needs `#[unconfined]` |
+
+## Rules for `.rs` files
+
+- You **can't** write contracts, ghost code, `#![dialect(..)]` or macros in a `.rs` file. To add a contract, rename the file to `.rt` and add `#![dialect(Rust)]`.
+- `ghost`, `requires`, `ensures` and `gen` are ordinary identifiers there.
+- `.rs` files can use `cfg`, `cfg_attr` and `cfg!`; `.rt` files only have `cfg(test)`.
+- A `.rs` crate root makes the whole crate unconfined.
+
+## Editions
+
+A `.rs` file follows the **2024** edition rules unless `--edition` or a rule's `crate_edition` names 2015, 2018 or 2021.
+
+<Callout type="warning">
+  Set the edition for older crates. With the wrong edition, a lock's guard may be **released earlier** than the code intended, without any warning.
+</Callout>
+
+## What is proven
+
+- The dialect's checks are **safe** in proofs. A proof knows when an integer operator panics and what it returns.
+- You still need proofs for: calls to functions with a `requires`; overrides of an iterator's `count`, `last`, `nth` or `nth_back`; and any claim that a function terminates or never panics.
+- The desugaring itself is proved safe but has **no spec**, so only tests check what it does.
+
+Upstream's test folders (`panics`, `mixed`, `sizes`, `macros`, `loose`, `varint`) under [`tests/dialect`](https://github.com/anthropics/rattle/tree/main/rattle/tests/dialect) are the best full examples. `varint`, for instance, is proven safe with no `proofs/` folder at all.
+
+## Loose vs lawful collections
+
+In the dialect, `PartialEq`, `Ord`, `Hash` and friends mean the loose `std::lang::rust` versions. Use `from_native` / `into_native` to convert between loose and lawful collections. To tighten a type, import the lawful traits:
+
+```rust
+use std::lang::rust::native;
+// Derives and impls are now the lawful ones.
+```
+
+<Callout type="error">
+  `HashMap::new()` uses a **fixed seed**, so attacker-chosen keys can make it quadratic. Servers should ask for `RandomState`.
+</Callout>

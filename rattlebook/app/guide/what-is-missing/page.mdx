@@ -1,0 +1,40 @@
+---
+title: What is missing
+description: Known gaps in the language, library and tooling.
+---
+
+# What is missing
+
+Rattle is a research preview. Know these gaps before you plan a project around it.
+
+## Language features
+
+Not supported: `static mut`, `union`, `repr(packed)`, `repr(C)` on enums, `asm!`, `core::arch`, `include_bytes!`. There are **no procedural macros, no build scripts and no package manager**.
+
+## Standard library
+
+Most familiar types exist, but rarer methods are missing and the library **cannot start a process**. `os::linux` exposes only some system calls; there is no `mmap` and no `io_uring`.
+
+## Library contracts
+
+Almost all modules are proven **safe**, but most lack **functional** contracts. For example, you can't yet prove anything that depends on what certain iterators yield.
+
+## Foreign code (FFI)
+
+Calling a foreign function takes its contract as an **axiom**, and no theorem covers the resulting executable. A program that foreign code calls *into* needs `proved = False`.
+
+## Proof generation
+
+The compiler can't generate proofs for some safe code, and for some valid functions it generates a proof that doesn't check. Very large functions and crates can exceed AnTT's step limit, so splitting them up helps.
+
+## Generic type sizes
+
+A generic type that is too large, nests too deeply or contains itself may compile and then **abort at run time**, even in a verified program.
+
+## Debug information
+
+Executables carry function names but **no line tables or unwind tables**. An inlined function shows up under its caller's name in profilers and debuggers.
+
+## Platforms
+
+x86-64 Linux only. See [On macOS or Windows](/getting-started/macos-and-windows).

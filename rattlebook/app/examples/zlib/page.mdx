@@ -1,0 +1,74 @@
+---
+title: Verified zlib
+description: A walkthrough of Rattle's flagship example.
+---
+
+import { Callout } from 'nextra/components'
+
+# Verified zlib
+
+A zlib compressor and decompressor (RFC 1950 and 1951), written in Rattle and proven correct **down to the x86 executable**.
+
+## The theorem
+
+- `compress` writes a stream that a slow **reference decoder** maps back to the input.
+- `decompress` returns exactly what the reference decoder returns, whenever the result fits in the buffer.
+- The crate is `#![total]`, so both functions are also proven to **terminate and never panic**.
+
+The round-trip property (decompress ∘ compress = identity) follows from the two contracts with no separate proof.
+
+## The contracts
+
+```rust filename="zip/src/lib.rt"
+pub fn compress(data: &[u8], level: u8, out: &mut [u8]) -> usize
+    requires { twin.stored_size (length data.now) ≤ length out.old }
+    ensures decodes { twin.decode (take result out.new) ≡ Some data.now }
+    ensures short { result ≤ twin.stored_size (length data.now) }
+    ensures window { take 1 (take result out.new) ≡ [ 0x78 ] }
+
+pub fn decompress(stream: &[u8], out: &mut [u8]) -> Result<usize, Error>
+    ensures {
+        elim result [
+          | Ok n ↦ (n ≤ length out.new) × (twin.decode stream.now ≡ Some (take n out.new))
+          | Err Error.Invalid ↦ twin.decode stream.now ≡ None
+          | Err Error.TooSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
+        ]
+    }
+```
+
+`decompress`'s contract covers every outcome: success matches the reference, `Invalid` means the reference rejects the stream too, and `TooSmall` means the true output really would not fit.
+
+## The reference decoder
+
+About 500 lines of ordinary Rattle that follow the RFCs closely. Its AnTT twin is **not** trusted, because `decode` is itself contracted to equal `twin.decode`. What you trust is a short, readable decoder, not the fast implementation.
+
+## Three implementations, one theorem
+
+| Variant | Description |
+|---|---|
+| `lean_zip` | A translation of lean-zip's algorithm |
+| `faster` | A different, faster algorithm, tuned mainly on the Silesia and Canterbury corpora |
+| `assembly` | `faster` plus six hand-written AVX-512 `asm fn` kernels, each proven equal to its Rattle body and its machine code |
+
+## Build and run
+
+```bash
+bazel build //examples/zlib:programs --define=variant=faster  # or lean-zip, or assembly
+echo hello | bazel-bin/examples/zlib/compress/compress | bazel-bin/examples/zlib/decompress/decompress
+```
+
+## Performance
+
+Upstream benchmarks every compression level against lean-zip and six unverified libraries (zlib, zlib-ng, zlib-rs, miniz_oxide, libdeflate, ISA-L) on an AMD EPYC 9R45 (Zen 5), using a held-out set of 42 files. The top-level README reports whole-file decompression at about **1.5× the speed of libdeflate**. Upstream labels the results preliminary: they show what's possible in Rattle, not a claim to the best zlib.
+
+## Limits
+
+- Tuned on a single processor family (Zen 5).
+- No streaming and no preset dictionaries. Streams with a preset dictionary or trailing bytes are refused.
+- The reference matches real-world zlib only **by testing** against it, not by proof.
+- The command-line programs are not proven to terminate, since reads and writes can block.
+- The only remaining failure modes are running out of heap or stack.
+
+<Callout>
+  The trusted base for this example: the reference decoder, each `main`, the `compress/specs` and `cli/specs` files, and the standard library's `Io.antt`, on top of Rattle's general [trusted base](/security/threat-model).
+</Callout>

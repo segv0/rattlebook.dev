@@ -1,0 +1,67 @@
+---
+title: Coming from Rust
+description: A migration guide for Rust programmers.
+---
+
+import { Callout } from 'nextra/components'
+
+# Coming from Rust
+
+Rattle follows Rust's syntax and MIR and aims to be as expressive as Rust for low-level systems code. If you know Rust, you can read Rattle today. The differences are about **what the compiler demands you prove**.
+
+## At a glance
+
+| Topic | Rust | Rattle |
+|---|---|---|
+| File extension | `.rs` | `.rt` (or `.rs` for the [Rust dialect](/from-rust/dialect)) |
+| Build tool | Cargo | Bazel (no package manager yet) |
+| Memory safety | Safe Rust is safe; `unsafe` is on you | **Everything is verified**, `unsafe` included |
+| Integer overflow | Panics in debug, wraps in release | **Proof obligation** (panics in the dialect) |
+| Indexing `v[i]` | Run-time bounds check | **Proof obligation**, so no check at run time |
+| Function specs | Comments, tests, maybe `debug_assert!` | `requires` / `ensures` contracts, machine-checked |
+| Dropping values | Any value can be dropped | Types are **linear** unless they derive `Drop` |
+| Panics | Unwind (by default) | **Abort**, no destructors run |
+| `Mutex::lock()` | Returns `Result`, needs `unwrap()` | No `unwrap()`; leveled mutexes can be proven deadlock-free |
+| `PartialEq`, `Ord`, `Hash` | No enforced laws | **Lawful** traits (loose versions in the dialect) |
+| Unsized types | `str`, `[T]`, `dyn Trait` are types | Not types; pointers to them are library structs |
+| Proc macros / build.rs | Yes | No |
+| Optimised codegen | LLVM | Verified, self-hosted O3 backend |
+| Platforms | Dozens | x86-64 Linux |
+
+## The mental shift
+
+In Rust you ask *"will the borrow checker accept this?"*. In Rattle you also ask *"can I prove this?"*.
+
+```rust
+// Rust: compiles, may panic at run time
+fn mid(a: u8, b: u8) -> u8 { (a + b) / 2 }
+```
+
+In plain Rattle, `a + b` on `u8` creates an overflow obligation. You either restructure the code so the fact is provable, state it with `prove!`, or require it from callers:
+
+```rust
+let (left, right) = (a / 2, b / 2);
+prove! { left + right < 256 };
+left + right
+```
+
+## Performance goals
+
+Upstream states these as **goals** and preliminary results, not settled benchmarks:
+
+- **Debug builds:** an aim of 10× faster than Rust, with incremental edit-to-binary under 100 ms.
+- **Optimised builds:** a verified O3 backend described as competitive with LLVM O3.
+- **Demos:** a verified zlib that decompresses whole files about 1.5× as fast as libdeflate, and a ray tracer described as competitive with industry ray tracers on millions of shapes.
+
+<Callout type="warning">
+  Treat these as directional. No independent benchmarks exist yet, and the zlib was tuned on a single processor (AMD Zen 5).
+</Callout>
+
+## Migration strategy
+
+1. Start in the dialect. Copy Rust code into `.rs` files and get it building. Rattle proves it memory-safe, often with no manual proof effort.
+2. Replace unsupported pieces: proc macros, build scripts, crates.io dependencies, `static mut`, `union`.
+3. Promote critical modules to `.rt` and add contracts.
+4. Remove the dialect from hot loops to eliminate bounds and overflow checks through proofs.
+
+Continue with [The Rust dialect](/from-rust/dialect) and [Gotchas](/from-rust/gotchas).

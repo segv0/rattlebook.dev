@@ -1,0 +1,46 @@
+---
+title: FAQ
+description: Common questions about Rattle.
+---
+
+# FAQ
+
+### Is this the official Rattle documentation?
+
+No. This is an unofficial community site. The source of truth is the [`anthropics/rattle`](https://github.com/anthropics/rattle) repository.
+
+### Can I use Rattle in production?
+
+Upstream says no. Rattle is a research preview: not maintained, not security audited, and not meant for deployment or for verifying untrusted code.
+
+### Can I contribute to Rattle itself?
+
+Upstream is not accepting contributions. You can still fork it under Apache-2.0, and you can contribute to these docs.
+
+### What license is Rattle under?
+
+Apache License 2.0, copyright 2026 Anthropic PBC. Some folders carry their own `NOTICE` or license files, and `NOTICE` lists third-party notices.
+
+### What is AnTT?
+
+The dependent type theory and proof assistant Rattle uses for contracts, specs and proofs. It is also the proof checker and language runtime, and it builds the first-stage compiler during bootstrap.
+
+### Is the whole compiler verified?
+
+The backend (MIR → executable) is verified. The front end (source → MIR) is proven memory-safe apart from its calls into AnTT, but its **correctness** is trusted. The final `rattle` binary is not itself verified; the proofs are rechecked with AnTT alone.
+
+### Does Rattle run on my Mac?
+
+Not natively. It supports x86-64 Linux only. See [On macOS or Windows](/getting-started/macos-and-windows).
+
+### Can I reuse my Rust code?
+
+Often, yes. Put it in `.rs` files and it compiles in the [Rust dialect](/from-rust/dialect), usually with memory-safety proofs and no manual effort. Proc macros, build scripts and crates.io dependencies aren't supported.
+
+### Is Rattle faster than Rust?
+
+Upstream *aims* for 10× faster debug builds and describes its verified O3 backend as competitive with LLVM O3. These are goals and preliminary results, not independent benchmarks.
+
+### Is it related to the other projects called "Rattle"?
+
+No. The name is shared with a GUI for R, a Haskell build system and a Python linter framework, among others. None are related.

@@ -1,0 +1,58 @@
+---
+title: Introduction
+description: What Rattle is, what it proves, and where to start.
+---
+
+import { Callout, Cards } from 'nextra/components'
+
+# Rattlebook
+
+**Rattle** is a Rust-like, dependently typed systems language. Its functions carry `requires`/`ensures` contracts, and its compiler checks proofs that those contracts hold. Unlike most verification tools, Rattle does not stop at the source code: for programs without foreign code, a verified backend carries the proofs down to the bytes of the x86-64 Linux executable.
+
+Anthropic published Rattle as a **research preview** on 17 December 2026, in the [`anthropics/rattle`](https://github.com/anthropics/rattle) repository under the Apache-2.0 license.
+
+<Callout type="warning">
+  Unofficial community docs, not affiliated with Anthropic. Upstream calls Rattle a research preview: not maintained, not audited, not for production. When this site and the [repository](https://github.com/anthropics/rattle) disagree, the repository wins.
+</Callout>
+
+## Why these docs exist
+
+The upstream documentation lives as Markdown files spread across the repository (`docs/GUIDE.md`, `docs/THREAT_MODEL.md`, per-example READMEs and more). This site reorganises that material into a path you can follow: install, write a first program, learn contracts and proofs, then decide where Rattle is worth using. It adds a migration guide for Rust programmers and a practical, honest look at use cases.
+
+## Rattle in 30 seconds
+
+```rust filename="src/lib.rt"
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+```
+
+- `#[total]` promises the function never panics and always terminates.
+- `ensures` states what the result is, in terms of a specification written in **AnTT**, Rattle's proof assistant.
+- The compiler turns the contract into proof obligations. Routine ones are discharged automatically; the rest you prove with a tactic or by hand.
+- If any proof fails, **the build fails**.
+
+## What makes it different
+
+| | What it means in practice |
+|---|---|
+| **Proofs reach the binary** | The backend's theorem carries MIR-level proofs down to the executable. You are not trusting an unverified optimiser. |
+| **Rust syntax and MIR** | Rust programmers can read it on day one, and a Rust dialect lets ordinary Rust code get memory-safety proofs. |
+| **Verified `unsafe`** | `unsafe` blocks are verified along with everything else, so a verified program without foreign code has no undefined behaviour. |
+| **Operators need proofs** | Overflow, out-of-bounds indexing and bad casts are proof obligations, not run-time checks. Proven code pays no bounds-check cost. |
+| **Self-hosting** | The compiler is written in Rattle and rebuilds itself until two O3 builds match byte for byte. |
+| **Built for AI-written code** | The repo ships Agent Skills so coding models can write Rattle code together with its proofs. |
+
+## Where to go next
+
+<Cards>
+  <Cards.Card title="Requirements" href="/getting-started/requirements" />
+  <Cards.Card title="Your first verified program" href="/getting-started/first-program" />
+  <Cards.Card title="Coming from Rust" href="/from-rust/overview" />
+  <Cards.Card title="Where Rattle fits" href="/use-cases/overview" />
+  <Cards.Card title="Contracts" href="/guide/contracts" />
+  <Cards.Card title="Threat model" href="/security/threat-model" />
+</Cards>

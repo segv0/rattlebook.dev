@@ -1,0 +1,66 @@
+---
+title: Setting up a crate
+description: Crate layout, Bazel rules and faster iteration.
+---
+
+import { Callout, FileTree } from 'nextra/components'
+
+# Setting up a crate
+
+A Rattle crate keeps **code, specifications and proofs in separate folders**.
+
+<FileTree>
+  <FileTree.Folder name="my_crate" defaultOpen>
+    <FileTree.File name="BUILD.bazel" />
+    <FileTree.Folder name="src" defaultOpen>
+      <FileTree.File name="main.rt" />
+    </FileTree.Folder>
+    <FileTree.Folder name="specs" defaultOpen>
+      <FileTree.File name="Lib.antt" />
+    </FileTree.Folder>
+    <FileTree.Folder name="proofs" defaultOpen>
+      <FileTree.File name="Invariants.antt" />
+    </FileTree.Folder>
+    <FileTree.Folder name="lemmas" />
+  </FileTree.Folder>
+</FileTree>
+
+| Path | Contents |
+|---|---|
+| `src/` | Code and contracts, in `.rt` files. Code without contracts can also use `.rs` files ([Rust dialect](/from-rust/dialect)). |
+| `specs/` | Definitions that contracts refer to, written in AnTT. |
+| `proofs/` | Proofs, written in AnTT. |
+| `lemmas/` | Proofs that other crates can import. |
+| `BUILD.bazel` | A `rattle_library` or `rattle_binary` rule. |
+
+<Callout>
+  The split matters for trust. Specifications cannot depend on `proofs/`, so a reviewer can read `src/` contracts and `specs/` (plus any imported `lemmas/`) and skip the proofs entirely.
+</Callout>
+
+## The Bazel rule
+
+```python filename="BUILD.bazel"
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "program",
+    deps = ["@rattle//library/std"],
+)
+```
+
+- The crate's **name** comes from the Bazel file. Its root is `src/main.rt` or `src/lib.rt`.
+- Add `const_eval = True` if the crate uses `thread_local!`, or a constant or static that calls into the library (for example `AtomicUsize::new(0)`).
+- Add `o3 = True` to a binary rule for an optimised executable.
+
+A build **verifies** the crate, `#[test]` functions included, and fails unless every proof checks. The exception is modules that the Bazel file lists as unproved.
+
+## Faster iteration
+
+| Technique | Command / setting | Guarantees |
+|---|---|---|
+| Incremental checking | `bazel run //PACKAGE:NAME.dev` | Rechecks only what changed. Do a normal build before trusting the result. |
+| Narrow to functions | `bazel run //PACKAGE:NAME.dev -- --only PREFIX` | As above, for functions matching the prefix. |
+| Skip a crate's proofs | `proved = False` in the rule | Skips its proofs and its dependencies'. A verified crate can't depend on it. |
+| No Bazel, no proofs | `rattle build --unproved` (supports `--incremental`, `--watch`) | **None.** Even safe code can corrupt memory. |
+
+A typical loop: sketch with `--unproved --watch`, tighten contracts with `.dev` incremental checks, then run a full build before committing.

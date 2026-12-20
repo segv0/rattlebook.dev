@@ -1,0 +1,20 @@
+---
+title: Review checklist
+description: What to check before trusting a verified Rattle program.
+---
+
+# Review checklist
+
+Condensed from upstream's threat-model recommendations. Use it when reviewing someone else's Rattle code, including code a model wrote.
+
+- [ ] **Read every contract and specification**, including any `lemmas/` they import. You can skip `proofs/`.
+- [ ] **Check that contracts say enough.** A true but weak `ensures` proves little. Watch for patterns like `Some LIMIT`, which binds a new variable instead of comparing.
+- [ ] **Read `NAME.verdict.axioms`** after an up-to-date rebuild. Scrutinise every foreign-function contract, because each one is an axiom.
+- [ ] **No unexpected crate axioms** (excluded middle, choice or custom ones). Custom axioms should spell out every part instead of letting AnTT infer it.
+- [ ] **Clean rebuild after library changes**: delete old outputs and all `.cache` folders, then rebuild every step.
+- [ ] **Don't save files during a build.** If you did, delete outputs and caches and rebuild.
+- [ ] **Keep library ordering identical** everywhere.
+- [ ] **Rely on library contracts only from a verified whole program**, not from a library that merely builds.
+- [ ] **Run the program** to confirm it makes progress. Stack overflow and resource exhaustion can satisfy contracts trivially.
+- [ ] **Call through traits** (`Trait::name(&v)`) where method choice matters, and don't treat the front end's output as a faithful reflection of the source.
+- [ ] **No `--unproved` or `proved = False`** in anything you intend to trust.

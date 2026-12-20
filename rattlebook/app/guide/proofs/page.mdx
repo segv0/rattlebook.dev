@@ -1,0 +1,65 @@
+---
+title: Proofs
+description: How goals are generated and how you discharge them.
+---
+
+import { Callout } from 'nextra/components'
+
+# Proofs
+
+When you write a contract, the compiler **generates goals**: statements that must be proven for the function to verify. Many are discharged automatically by the borrow checker. The rest you fill in, in AnTT, in the crate's `proofs/` folder.
+
+## A proof file
+
+Here is the proof for the `max` function from [Contracts](/guide/contracts):
+
+```text filename="proofs/Proofs.antt"
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.a.crate.needs as needs
+from std.Logic use inl, inr
+
+pub max {𝓁} : needs.max-needs {𝓁}
+max = record { returns = λ known. elim known.if-x-y.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ] }
+```
+
+What's going on:
+
+- `needs.max-needs` is the **generated goal** for `max`.
+- The proof is a **record**. Its `returns` field handles what must hold when the function returns.
+- `elim known.if-x-y.branch` does a case split on the `if x < y` branch the code took.
+- In each case, the `grind_qf` tactic closes the goal.
+
+## Tools for proving
+
+| Tool | Use it for |
+|---|---|
+| **Proof records** | Supplying the pieces of a generated goal. |
+| `elim` | Case analysis on a branch, an enum or a hypothesis. |
+| **Tactics** (e.g. `grind_qf`) | Closing routine arithmetic and logic goals automatically. |
+| `prove!` | Stating an intermediate fact inline in code. |
+| **Loop invariants** | Facts that hold on every iteration of a loop. |
+| **Termination measures** | A number that decreases each step, proving a loop or recursion ends. |
+
+### Intermediate facts with `prove!`
+
+```rust
+let (left, right) = (a / 2, b / 2);
+prove! { left + right < 256 };
+left + right
+```
+
+Without `prove!`, the addition would leave an overflow obligation. Stating the fact gives the compiler a goal it can check, and then use.
+
+### Loops
+
+Loop invariants and termination measures go in `proofs/Invariants.antt`. Upstream's worked example is [`tests/programs/vec/app/proofs/Invariants.antt`](https://github.com/anthropics/rattle/blob/main/rattle/tests/programs/vec/app/proofs/Invariants.antt); the reference docs walk through one in their "A loop" section. Writing proofs by hand is covered in [`docs/BY_HAND.md`](https://github.com/anthropics/rattle/blob/main/rattle/docs/BY_HAND.md).
+
+## Axioms
+
+Some crates need assumed facts, such as **excluded middle** or **choice**. They must be declared in the crate's Bazel file, and verification prints every axiom used.
+
+<Callout>
+  Rattle's own logic, standard library and compiler opt into **no** axioms. AnTT is expected to be consistent with excluded middle and choice, but this is unproven, so use them only when you need to.
+</Callout>

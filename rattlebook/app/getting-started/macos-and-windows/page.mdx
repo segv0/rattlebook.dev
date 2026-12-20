@@ -1,0 +1,28 @@
+---
+title: On macOS or Windows
+description: Running Rattle when your laptop is not x86-64 Linux.
+---
+
+import { Callout } from 'nextra/components'
+
+# On macOS or Windows
+
+Rattle's guarantees are stated against a model of **x86-64 processors and Linux processes**, so the toolchain targets x86-64 Linux only. There is no native macOS or Windows build. These are community suggestions, not upstream instructions.
+
+## Options
+
+| Setup | Works? | Notes |
+|---|---|---|
+| **Cloud x86-64 Linux VM** | Best option | Pick an instance with AVX2, ≥16 GiB RAM (32 GiB for tests or bootstrapping) and ≥100 GB disk if you plan to run tests. |
+| **Intel Mac + Linux VM** | Yes | The VM must pass AVX2 through and get enough RAM. |
+| **Windows + WSL2** (on x86-64) | Likely | WSL2 runs a real Linux kernel. Give it enough memory in `.wslconfig`. |
+| **Apple Silicon + x86 emulation** | Not recommended | Emulating x86 is slow, and Rattle builds are already heavy. Use a remote machine. |
+| **Docker on Apple Silicon** | Not recommended | Same emulation problem unless the daemon runs on a remote x86 host. |
+
+<Callout>
+  A practical workflow on a Mac: edit locally in your editor, and run `bazel` on a remote x86-64 Linux box over SSH (for example with VS Code Remote-SSH).
+</Callout>
+
+## Why the restriction matters
+
+The threat model assumes an **x86-64-v3** processor covered by the model and a kernel that behaves as **Linux 6.18** intends. Running on something else means the theorems no longer describe your machine. Emulation is fine for experimenting, but do not treat its results as covered by the proofs.

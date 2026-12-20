@@ -1,0 +1,79 @@
+---
+title: Your first verified program
+description: Clone the repo, prove a program and run it.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Your first verified program
+
+<Steps>
+
+### Clone the repository
+
+```bash
+git clone https://github.com/anthropics/rattle.git
+cd rattle/rattle
+```
+
+All commands below run from the inner `rattle/` folder, which holds the language, compiler, standard library and examples.
+
+### Prove and run a program
+
+```bash
+echo hello | bazel run //tests/programs/cat
+```
+
+This proves a small program that copies its input to its output, builds it and runs it. You should see `hello` printed back. The first run is slow because it also checks the program logic and the standard library.
+
+### Run a crate's tests
+
+```bash
+bazel test //tests/runner/stack:stack_test
+```
+
+This runs a crate's `#[test]` functions. In Rattle, a build also **verifies** the crate, its tests included.
+
+</Steps>
+
+## What just happened?
+
+A Rattle build is a proof check. If it succeeds, it prints nothing about proofs **except the axioms** the program relies on. A clean build with no surprising axioms means every contract in the program was proven.
+
+<Callout>
+  Silence is success. If a build prints axioms, read them. Each foreign-function contract appears there, and one false axiom voids every guarantee. See the [threat model](/security/threat-model).
+</Callout>
+
+## Use Rattle from your own project
+
+Upstream shows how to depend on Rattle from your own Bazel module in [`rattle/tests/outside`](https://github.com/anthropics/rattle/tree/main/rattle/tests/outside). A minimal binary looks like this:
+
+```python filename="BUILD.bazel"
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "program",
+    deps = ["@rattle//library/std"],
+)
+```
+
+The crate root is `src/main.rt` (for a binary) or `src/lib.rt` (for a library). Continue with [Setting up a crate](/guide/crate-setup).
+
+## Iterate without waiting for proofs
+
+When you are still shaping code, you can skip verification:
+
+```bash
+bazel build --output_groups=code //library/{core,os,access,heap,global,alloc,std}
+build/rattle build --unproved --crate-name bank --output build/bank \
+    --library-crates core,os,access,heap,global,alloc,std \
+    $(for c in core os access heap global alloc std; do echo $c=bazel-bin/library/$c/$c.rti; done) \
+    bank=tests/first_programs/bank/src/main.rt,core,std
+build/bank
+```
+
+This needs a `build/rattle` compiler from [building from source](/getting-started/building-from-source).
+
+<Callout type="error">
+  `--unproved` builds get **no guarantees at all**. Even safe code can corrupt memory in them. Use them for quick experiments only.
+</Callout>

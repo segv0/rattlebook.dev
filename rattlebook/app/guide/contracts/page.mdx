@@ -1,0 +1,80 @@
+---
+title: Contracts
+description: requires, ensures, effects attributes and how contracts are checked.
+---
+
+import { Callout } from 'nextra/components'
+
+# Contracts
+
+Every Rattle function can declare **preconditions** (`requires`) and **postconditions** (`ensures`). They are written in **AnTT**, a dependent type theory and proof assistant. The compiler turns each contract into **proof obligations**: the borrow checker discharges the routine ones, and the rest are left to a tactic or a handwritten proof.
+
+## A first contract
+
+```rust filename="src/lib.rt"
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+```
+
+The contract refers to `larger`, defined in the crate's specs:
+
+```text filename="specs/Lib.antt"
+from Prim.Native.Nat use ℕ
+from native.Bool use ltb
+from std.Bool use cond
+
+abbrev pub larger : ℕ → ℕ → ℕ
+larger x y = cond (ltb x y) y x
+```
+
+Notice the split: the **implementation** (`if x < y`) is Rattle; the **specification** (`larger`) is a mathematical function on natural numbers `ℕ`. The proof connects them.
+
+## Vocabulary
+
+| Syntax | Meaning |
+|---|---|
+| `requires { … }` | What the caller must prove before calling. |
+| `ensures { … }` | What the function guarantees on return. |
+| `ensures name { … }` | A named postcondition. A function can have several. |
+| `result` | The return value, inside `ensures`. |
+| `x.now` | A value as it is at this point. |
+| `x.old` / `x.new` | For a mutable reference: the value before and after the call. |
+
+Named postconditions and `.old`/`.new` appear in the verified zlib's `compress`:
+
+```rust
+pub fn compress(data: &[u8], level: u8, out: &mut [u8]) -> usize
+    requires { twin.stored_size (length data.now) ≤ length out.old }
+    ensures decodes { twin.decode (take result out.new) ≡ Some data.now }
+    ensures short { result ≤ twin.stored_size (length data.now) }
+    ensures window { take 1 (take result out.new) ≡ [ 0x78 ] }
+```
+
+Read it as: *"if the output buffer is big enough, the bytes written decode back to the input, they are no longer than the stored size, and the stream starts with `0x78`."*
+
+## Effect attributes
+
+Contracts also say what a function may **do**, not only what it returns.
+
+| Attribute | The function… |
+|---|---|
+| *(none)* | has no undefined behaviour and does no IO except through its arguments or a static. It **may panic or never return**. |
+| `#[never_panics]` | does not panic. |
+| `#[total]` | does not panic **and terminates**, provided no thread is starved. Because a system call may block, total code does no IO. |
+| `#[unconfined]` | may exit and do any IO, such as `println!`. |
+
+- Set crate-wide defaults with `#![total]` or `#![never_panics]`.
+- Opt a single function out of `#![total]` with `#[partial]`.
+- Rust-dialect crates generally default to `#[unconfined]`.
+
+<Callout type="warning">
+  A `main` that uses `println!` must be `#[unconfined]`, so it **cannot** be `#[total]` or carry an `ensures`. Put the logic you want proven in total functions and keep `main` a thin IO shell.
+</Callout>
+
+## Contracts are part of the trusted surface
+
+Proofs can't contain holes or add their own axioms, so you don't need to read them. **You do need to read contracts.** A contract can say less than it seems. For example, in an AnTT pattern, `Some LIMIT` binds a **new variable** named `LIMIT` and matches any `Some`, instead of comparing against a constant. See the [review checklist](/security/checklist).

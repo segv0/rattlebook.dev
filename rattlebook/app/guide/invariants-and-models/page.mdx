@@ -1,0 +1,49 @@
+---
+title: Invariants and models
+description: Ghost fields and mathematical models for types.
+---
+
+# Invariants and models
+
+## Type invariants with ghost fields
+
+A **ghost field** holds a fact that is true for every value of a type. It exists only for proofs and costs nothing at run time.
+
+```rust filename="src/even.rt"
+use std::marker::Model;
+
+#[derive(Drop)]
+pub struct Even {
+    n: u8,
+    ghost even: { n % 2 ≡ 0 },
+}
+```
+
+Every function that constructs or mutates an `Even` must prove `n % 2 ≡ 0`. Every function that receives one may assume it.
+
+## Models
+
+A **model** gives a type a mathematical value, so contracts can talk about it without exposing its representation.
+
+```rust
+impl Model for Even {
+    ghost Value = { ℕ };
+    ghost Even = { λ n. n };
+}
+
+impl Even {
+    #[total]
+    pub fn new() -> Even
+        ensures { result ≡ 0 }
+    {
+        Even { n: 0 }
+    }
+}
+```
+
+Because `Even` is modelled as a natural number, `new` can promise `result ≡ 0` directly, even though `result` is a struct.
+
+## When to reach for these
+
+- **Invariants** for data structures with rules that must always hold: sorted vectors, balanced trees, non-empty buffers, valid UTF-8.
+- **Models** when callers should reason about *what* a value means, not *how* it is stored: a bitset modelled as a set, a ring buffer modelled as a list.

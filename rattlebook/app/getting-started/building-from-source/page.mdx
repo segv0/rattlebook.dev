@@ -1,0 +1,56 @@
+---
+title: Building from source
+description: Bootstrapping the self-hosted Rattle compiler.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Building from source
+
+Most users never need this: Bazel builds what the examples need. Build from source if you want to change the compiler or the logic, or use `rattle build --unproved` directly.
+
+<Steps>
+
+### Install the extra tools
+
+You need `rustup`, Bash ≥ 4.4, GNU coreutils ≥ 8.31, and 32 GiB of memory. See [Requirements](/getting-started/requirements).
+
+### Bootstrap
+
+```bash
+(cd ../antt && rustup target add x86_64-unknown-linux-musl)
+./bootstrap.sh
+```
+
+The result is written to `build/rattle`. Expect **4–6 hours on 12 cores**.
+
+<Callout>
+  A healthy run can be **silent for an hour**. It also prints a harmless note that some functions aren't compiled. Neither means something is wrong.
+</Callout>
+
+### Rebuild after changes
+
+```bash
+./bootstrap.sh build/rattle
+```
+
+After editing the compiler or logic, this rebuilds using your existing compiler, in about 45 minutes.
+
+</Steps>
+
+## How the bootstrap works
+
+1. **AnTT builds the first compiler.** AnTT is both the proof checker and the language runtime. Its production implementation, built by Cargo from Rust, is trusted at this stage.
+2. **That compiler builds the real compiler**, which is written in Rattle.
+3. **The real compiler rebuilds itself** several times, ending with two O3 builds that must match **byte for byte**.
+
+The final `rattle` executable is **not itself verified**: it statically links AnTT and is built without checking proofs. The proofs are rechecked with AnTT alone. Upstream documents each stage and what it trusts in [`bootstrap/README.md`](https://github.com/anthropics/rattle/blob/main/rattle/bootstrap/README.md) and the recheck procedure in [`bootstrap/recheck/README.md`](https://github.com/anthropics/rattle/blob/main/rattle/bootstrap/recheck/README.md).
+
+## Running the tests
+
+```bash
+bazel test --define checked=off //...              # tests, and proofs of the logic, library and examples
+bazel test //compiler:proved //compiler:verdicts   # the compiler's own proofs
+```
+
+Run these in a sandbox: the tests execute unverified programs.

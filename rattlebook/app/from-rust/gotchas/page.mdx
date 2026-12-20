@@ -1,0 +1,58 @@
+---
+title: Gotchas
+description: Surprises Rust programmers hit in Rattle.
+---
+
+# Gotchas
+
+A collection of things that behave differently from what a Rust programmer expects. Most come from upstream's dialect README and threat model.
+
+### Method lookup may pick a different method
+
+The front end takes the **first method that fits**, which may not be the one Rust would choose. When it matters, call through the trait:
+
+```rust
+Trait::name(&value)
+```
+
+This is also a known source of silent miscompilation: the proof describes the MIR that was produced, so a program can verify while doing something other than what you read in the source.
+
+### Literal types
+
+A literal can take its type from another impl. Write the type explicitly when a blanket impl is involved.
+
+### Moves out of `Box` and arrays
+
+Some moves out of a `Box` or an array are refused, and a whole array can't be used again until it is reassigned.
+
+### Generic constants
+
+A `const` that depends on a generic parameter must be written as a function. A NaN in a constant may be refused.
+
+### Naming iterator types
+
+Names like `btree_set::Union` aren't supported. Return `impl Iterator` instead.
+
+### `str` is not a type
+
+`primitive::str` is refused. You still use `&str` normally.
+
+### `mem::discriminant` on a type parameter
+
+Refused.
+
+### `#[track_caller]`
+
+Has no effect on `unsafe`, `async`, `asm` or `extern` functions.
+
+### Panics don't unwind
+
+No `catch_unwind`, no destructors on panic. A panic ends the process.
+
+### `println!` in `main`
+
+A `main` that prints must be `#[unconfined]`, so it can't be `#[total]` or have an `ensures`. Keep proven logic in separate functions.
+
+### Patterns in contracts
+
+In a contract, `Some LIMIT` binds a new variable named `LIMIT` and matches **any** `Some`. It does not compare against a constant called `LIMIT`.

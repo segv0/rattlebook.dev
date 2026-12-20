@@ -1,0 +1,58 @@
+---
+title: Requirements
+description: Hardware and software you need to run Rattle.
+---
+
+import { Callout } from 'nextra/components'
+
+# Requirements
+
+Rattle currently supports **only x86-64 Linux**. There are three levels of commitment, and each needs more machine than the last.
+
+## 1. Run the examples (prebuilt toolchain via Bazel)
+
+| Resource | Needed |
+|---|---|
+| CPU | x86-64 with **AVX2** |
+| Memory | 16 GiB |
+| Disk | ~10 GB |
+| Network | Yes (Bazel fetches dependencies) |
+| Tools | `gcc`, and [Bazelisk](https://github.com/bazelbuild/bazelisk) installed as `bazel` |
+
+The first build checks the logic and the standard library, which takes roughly **5 minutes on 12 cores**.
+
+## 2. Run the test suite
+
+| Resource | Needed |
+|---|---|
+| Memory | ~32 GiB |
+| Disk | ~100 GB |
+| Time | about 90 and 45 minutes for the two test commands, on 12 cores |
+
+<Callout type="warning">
+  The tests run **unverified** programs. Upstream recommends running them in a sandbox (a VM or container you can throw away).
+</Callout>
+
+## 3. Build the compiler from source
+
+Everything from level 1, plus:
+
+- `rustup` (Cargo builds AnTT from Rust)
+- Bash 4.4 or later
+- GNU coreutils 8.31 or later
+- The x86 model, which sits next to the `rattle/` folder as `../x86-model` in the repository
+- **32 GiB** of memory
+
+Expect about **4–6 hours on 12 cores**. See [Building from source](/getting-started/building-from-source).
+
+## Quick check
+
+```bash
+# Is this x86-64 Linux with AVX2?
+uname -sm                       # expect: Linux x86_64
+grep -q avx2 /proc/cpuinfo && echo "AVX2 ok"
+free -g | awk '/Mem:/ {print $2 " GiB RAM"}'
+bazel --version                 # should be Bazelisk
+```
+
+Not on Linux? See [On macOS or Windows](/getting-started/macos-and-windows).

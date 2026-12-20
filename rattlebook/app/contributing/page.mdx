@@ -1,0 +1,33 @@
+---
+title: Contributing
+description: How to improve this site.
+---
+
+# Contributing to these docs
+
+This site is open source. Fixes, new guides and examples are welcome.
+
+## Ground rules
+
+1. **Upstream is the source of truth.** Link to the file in [`anthropics/rattle`](https://github.com/anthropics/rattle) that supports a claim. When upstream changes, these docs follow.
+2. **Mark goals as goals.** Performance numbers upstream calls aims or preliminary results stay labelled that way.
+3. **Paraphrase, don't paste.** Short code snippets with attribution are fine (Apache-2.0). Explain in your own words.
+4. **Stay clearly unofficial.** Don't use Anthropic's logos or suggest endorsement.
+5. **Don't invent syntax.** If you haven't run it or seen it upstream, don't publish it as Rattle code.
+
+## Local development
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build + search index
+```
+
+Each page is a `page.mdx` file inside `app/` (for example `app/guide/contracts/page.mdx`). Sidebar order lives in each folder's `_meta.js`.
+
+## Adding a page
+
+1. Create `app/<section>/<page>/page.mdx` with `title` and `description` front matter.
+2. Add it to that folder's `_meta.js`.
+3. Run `npm run build` to check for broken MDX.
+4. Open a pull request.
