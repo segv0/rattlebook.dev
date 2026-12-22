@@ -1,0 +1,72 @@
+---
+title: The x86 model
+description: The formal x86 and Linux model in the Rattle repository, and what it means for binary analysis.
+---
+
+import { Callout } from 'nextra/components'
+
+# The x86 model
+
+The Rattle repository ships [`x86-model`](https://github.com/anthropics/rattle/blob/main/x86-model/README.md), a formal model of x86 processors and of Linux processes running on them. Rattle's guarantees are stated against this model: "the executable does what the contract says" means "on a machine that behaves like this model".
+
+For reverse engineers, a precise, executable definition of what every instruction does is valuable in its own right.
+
+## What's in it
+
+| Folder | Contents | Language |
+|---|---|---|
+| `x86` | The machine: **decoder, encoder**, instructions, memory order, paging, interrupts, virtual machines | Lean and AnTT |
+| `x86-user` | Linux processes on top of the machine's instructions and memory | Lean and AnTT |
+| `x86-run` | A runner that executes binaries on the model, and can boot Linux on it | Lean |
+| `x86-examples` | Linux, Doom, compilers and other software run on the model | scripts |
+| `x86-demo` | A small verified compiler for an expression language | Lean |
+
+Key facts from upstream:
+
+- The model follows the Intel and AMD manuals, with specialisations for chip families that deviate from them. `x86/docs/COVERAGE.md` lists what is left out.
+- **Lean is the main implementation.** AnTT is a second implementation with its own build. The runner and the demo compiler exist only in Lean.
+- It has been red-teamed by Claude and fuzz-tested heavily **on real hardware**. Upstream is explicit that real systems matching the model is **tested, not proved**. The exact claims and assumptions are in `x86/docs/CLAIM.md` and `x86-user/docs/CLAIM.md`.
+
+## Trying it
+
+```bash
+export ANTT_HOME=/path/to/antt-checkout
+./env.sh ./build_all.sh          # all Lean and AnTT parts
+# or: lake build                 # Lean parts only
+
+x86-demo/.lake/build/bin/compile 1 2 add 7 mul neg > program && chmod +x program &&
+./program && x86-run/.lake/build/bin/x86-run ./program   # both print -21
+```
+
+The last line runs the same binary twice: once on your real CPU and once on the formal model. Both print `-21`.
+
+<Callout type="error">
+  **`x86-run` is not a sandbox.** Upstream warns that it makes many of the binary's system calls on your real machine. **Never run malware or untrusted samples with it** outside a disposable virtual machine.
+</Callout>
+
+## Why reverse engineers should care
+
+### 1. A ground-truth decoder
+
+Disassemblers disagree, especially on rare prefixes, odd encodings and newer extensions. The model's decoder is written as a mathematical definition that was fuzzed against real hardware. That makes it a strong **reference** for checking a fast disassembler: decode the same bytes with both and compare. This is ordinary differential testing, and you can do it today with the Lean build.
+
+### 2. Precise semantics when an instruction surprises you
+
+When a sample relies on an obscure flag behaviour or an edge case in a string instruction, the model is a readable, executable answer to "what does this really do?", based on the manuals and checked on silicon.
+
+### 3. Translation validation for lifted code (research)
+
+Tools that lift machine code to an intermediate language or to C can get it wrong. Academic work on binary verification uses formal ISA models to prove that the lifted code means the same thing as the original bytes. With a model like this one, a lifter's output could in principle be checked instruction by instruction. **No ready-made tool for this exists yet.** It is a research project, and one Rattle's ecosystem makes more approachable.
+
+### 4. Running a binary on a definition
+
+`x86-run` lets you observe a program executing on the specification rather than on a particular CPU. This is useful for studying how small programs behave. It is not a substitute for a sandboxed dynamic-analysis setup.
+
+## Honest limits
+
+- No disassembler UI, no control-flow recovery, no decompilation. The model is a foundation, not a tool.
+- Coverage is what `COVERAGE.md` says. Check it before relying on an instruction.
+- The model is tested against hardware, not proven to match it.
+- Building it needs Lean and AnTT. The runner needs x86-64 Linux, a C compiler and Linux 6.7 or later.
+
+Next: [Verified analysis tools](/reverse-engineering/verified-tools).

@@ -1,0 +1,128 @@
+---
+title: 'Lab: a panic-free ELF parser'
+description: A runnable ELF64 parser written for Rattle's Rust dialect, tested against readelf and 200,000 mutated inputs.
+---
+
+import { Callout, FileTree } from 'nextra/components'
+
+# Lab: a panic-free ELF parser
+
+`elf-parser` is a small ELF64 parser written to the [Level 2 discipline](/reverse-engineering/verified-tools): no `unsafe`, no dependencies, and no way to panic on malformed input. It ships with `elfinfo`, a tiny `readelf`. The code lives in this site's repository under [`labs/elf-parser`](https://github.com/segv0/rattlebook/tree/main/labs/elf-parser).
+
+## Status
+
+| Step | Result |
+|---|---|
+| Builds and passes tests with rustc (edition 2024) | ✅ |
+| Differential test against `readelf`: entry point, segment count and section count | ✅ 2,668 / 2,668 system binaries and libraries match |
+| Differential test against `readelf`: section names | ✅ 2,668 / 2,668 match |
+| Every truncation of a real binary (first 16 KiB) | ✅ no panics |
+| 200,000 random mutations of a real binary | ✅ no panics; 143,207 still parsed and went through every accessor |
+| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs x86-64 Linux with 16 GiB RAM) |
+| `#[never_panics]` / `#[total]` proven by Rattle | ⏳ planned |
+| Functional contract against a reference parser | ⏳ planned |
+
+<Callout type="warning">
+  Until the Rattle rows are green, this parser is "careful Rust", not "proven Rattle". The tests show the discipline works; Rattle's proofs are what will make it a guarantee.
+</Callout>
+
+## Layout
+
+<FileTree>
+  <FileTree.Folder name="labs/elf-parser" defaultOpen>
+    <FileTree.File name="Cargo.toml" />
+    <FileTree.File name="BUILD.bazel" />
+    <FileTree.File name="README.md" />
+    <FileTree.Folder name="src" defaultOpen>
+      <FileTree.File name="lib.rs" />
+      <FileTree.File name="main.rs" />
+    </FileTree.Folder>
+    <FileTree.Folder name="tests" defaultOpen>
+      <FileTree.File name="robustness.rs" />
+    </FileTree.Folder>
+  </FileTree.Folder>
+</FileTree>
+
+## The core idea: one checked reader
+
+Every byte the parser touches goes through `Reader`. It uses `get` instead of indexing and checked arithmetic instead of `+`, so the only way out of a bad read is an `Err`:
+
+```rust filename="src/lib.rs"
+struct Reader<'a> {
+    data: &'a [u8],
+}
+
+impl<'a> Reader<'a> {
+    fn byte(&self, at: usize) -> Result<u8, Error> {
+        match self.data.get(at) {
+            Some(b) => Ok(*b),
+            None => Err(Error::Truncated),
+        }
+    }
+
+    /// The bytes in `[start, start + len)`, or an error if any are missing.
+    fn slice(&self, start: usize, len: usize) -> Result<&'a [u8], Error> {
+        let end = match start.checked_add(len) {
+            Some(e) => e,
+            None => return Err(Error::Overflow),
+        };
+        match self.data.get(start..end) {
+            Some(s) => Ok(s),
+            None => Err(Error::Truncated),
+        }
+    }
+}
+```
+
+Three more rules finish the job:
+
+1. **Check a whole table before allocating for it.** The parser confirms `count × entry_size` bytes exist at the table's offset before building the `Vec`, and caps counts at 4,096. A header claiming 65,535 sections can't make it allocate wildly.
+2. **Decode integers by hand.** Little-endian values are assembled with shifts rather than `from_le_bytes`, to rely on as little of the standard library as possible. Rattle's library is missing some rarer methods.
+3. **Loops with obvious bounds.** Every loop is a `while i < n` with `i += 1`, the easiest shape for a future termination proof.
+
+## Run it
+
+```bash
+cd labs/elf-parser
+cargo test --release
+cargo run --release -- /bin/ls
+```
+
+```text
+Entry point:   0x6d30
+Machine:       0x3e
+Type:          3
+Segments:      13
+Sections:      31
+
+Segments:
+  PHDR          R--  off 0x000040  vaddr 0x0000000040  filesz 0x0002d8  memsz 0x0002d8
+  INTERP        R--  off 0x000318  vaddr 0x0000000318  filesz 0x00001c  memsz 0x00001c
+  LOAD          R--  off 0x000000  vaddr 0x0000000000  filesz 0x0036f8  memsz 0x0036f8
+  LOAD          R-X  off 0x004000  vaddr 0x0000004000  filesz 0x014f41  memsz 0x014f41
+  ...
+```
+
+## How it was tested
+
+- **Differential testing.** `elfinfo` and `readelf` were run on every ELF file in `/usr/bin` and `/usr/lib/x86_64-linux-gnu` of a Linux test machine (2,668 files), comparing entry point, header counts and section names.
+- **Truncation.** Every prefix of a real binary, up to 16 KiB, is parsed and every accessor is called.
+- **Mutation fuzzing.** 200,000 copies of a real binary with 1–8 random bytes changed, biased toward the headers, plus extreme values planted in offset and count fields. The test asserts that at least 10% still parse, so it really reaches deep code.
+
+## Try it in Rattle
+
+The folder includes a draft `BUILD.bazel`. Because the crate root is `src/lib.rs`, Rattle should treat it as the Rust dialect.
+
+```bash
+# On x86-64 Linux with AVX2 and 16 GiB RAM, inside a Bazel module that depends on @rattle
+# (see rattle/tests/outside upstream):
+bazel build //labs/elf-parser:elf_parser
+```
+
+<Callout>
+  If you try this, please [open an issue](https://github.com/segv0/rattlebook/issues) with the output, whether it succeeds, fails to build, or prints axioms. That result is the next row of the status table.
+</Callout>
+
+## Not supported yet
+
+32-bit and big-endian ELF, extended section numbering (`e_shnum == 0`), symbol tables, relocations, dynamic sections, notes. Each is a good first contribution.

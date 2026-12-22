@@ -5,6 +5,7 @@
   "redirects": [
     { "source": "/from-rust", "destination": "/from-rust/overview" },
     { "source": "/use-cases", "destination": "/use-cases/overview" },
-    { "source": "/examples", "destination": "/examples/overview" }
+    { "source": "/examples", "destination": "/examples/overview" },
+    { "source": "/reverse-engineering", "destination": "/reverse-engineering/overview" }
   ]
 }

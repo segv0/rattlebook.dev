@@ -1,0 +1,16 @@
+[package]
+name = "elf-parser"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "A panic-free ELF64 parser written for the Rattle Rust dialect"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "elfinfo"
+path = "src/main.rs"
+
+[profile.test]
+opt-level = 2

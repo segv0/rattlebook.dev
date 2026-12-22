@@ -1,0 +1,11 @@
+# DRAFT, NOT YET TESTED WITH RATTLE.
+# Rattle crates name their root src/lib.rt or src/lib.rs. Because lib.rs is a .rs file,
+# Rattle should treat it as the Rust dialect: memory-safety proofs, no contracts.
+# Copy this folder into a Bazel module that depends on @rattle (see rattle/tests/outside)
+# and try:  bazel build //labs/elf-parser:elf_parser
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "elf_parser",
+    deps = ["@rattle//library/std"],
+)

@@ -1,0 +1,75 @@
+---
+title: Verified analysis tools
+description: A step-by-step method for writing reverse-engineering tools in Rattle.
+---
+
+import { Callout, Steps } from 'nextra/components'
+
+# Verified analysis tools
+
+Parsers for ELF, PE, Mach-O, DWARF, archives and packers are the first code to touch a hostile sample. Here is a staged method for building them in Rattle, from "memory-safe" to "proven to match the specification".
+
+<Steps>
+
+### Level 1: memory-safe in the Rust dialect
+
+Write the parser as ordinary Rust in `.rs` files. Rattle's [Rust dialect](/from-rust/dialect) proves such code free of undefined behaviour, often with no handwritten proofs. Out-of-bounds indexing and overflow become panics instead of memory corruption.
+
+**What you get:** no memory corruption on any input.
+**What you don't:** the parser can still panic (abort) on a crafted file.
+
+### Level 2: never panic, always terminate
+
+Write the parser so it **cannot** panic: no indexing, only `get`; only checked arithmetic; errors returned as values. Then move the module to `.rt` and add `#[never_panics]` (or `#![total]` for the crate). The compiler now has to prove there is no panic path and, with `#[total]`, that every loop ends.
+
+**What you get:** a hostile file can make the parser return `Err`, but never crash it or hang it.
+
+The [ELF lab](/reverse-engineering/elf-lab) is written to this discipline already, and is tested with 200,000 mutated inputs. The next step is to have Rattle prove it.
+
+### Level 3: proven to match a reference
+
+Follow the verified zlib's design:
+
+1. Write a **reference parser** that is short, slow and reads like the specification (the ELF gABI, the PE/COFF spec).
+2. Write the **fast parser** you actually use.
+3. Give the fast parser an `ensures` contract saying its result **equals** the reference parser's result on the same bytes.
+
+Reviewers then only need to read the short reference parser and the contract. The proofs, and the fast parser's cleverness, are checked by the compiler.
+
+<Callout>
+  The shape of that contract, as a **sketch** (not compiled, names illustrative):
+
+  ```rust
+  // Sketch only — not built with Rattle.
+  #[total]
+  pub fn parse_header(data: &[u8]) -> Result<Header, Error>
+      ensures { result ≡ reference.parse_header data.now }
+  ```
+
+  See [Contracts](/guide/contracts) and the [zlib walkthrough](/examples/zlib) for real, upstream syntax.
+</Callout>
+
+### Level 4: tie decoding to the x86 model (research)
+
+For an instruction decoder, the natural reference is the decoder in the [x86 model](/reverse-engineering/x86-model). Rattle's backend theorem is stated against that model, and the model has an AnTT implementation, so contracts that refer to it may be possible. Whether a user crate can do this today is an **open question**. Start with differential testing against the Lean build.
+
+</Steps>
+
+## Which tools benefit most
+
+| Tool | Why it fits | Suggested level |
+|---|---|---|
+| ELF / PE / Mach-O header and table parsers | First code to touch the sample; simple, well-specified formats | 2 → 3 |
+| String and resource extractors | Read attacker-controlled offsets and lengths | 2 |
+| Unpackers and decompressors (zlib, LZ variants) | Classic memory-bug territory; zlib already proven upstream | 3 |
+| Instruction length decoders | Must be total and exact on any byte sequence | 2 → 4 |
+| Signature scanners (YARA-like) | Must terminate on hostile input (no catastrophic backtracking) | 2 (`#[total]`) |
+| DWARF / debug-info readers | Complex, deeply nested, historically buggy | 1 → 2 |
+
+## Practical constraints today
+
+- **x86-64 Linux only**, both to build and to run.
+- **No package manager**, so no crates.io. Keep tools dependency-free.
+- The standard library **cannot start processes**, and `os::linux` exposes only some system calls (no `mmap`). Read files with ordinary IO.
+- **No proc macros**, so no `serde` derive or `clap` derive. Write parsing by hand, which you'd want for auditability anyway.
+- A `main` that prints must be `#[unconfined]`. Keep the proven parser in a library crate and the CLI thin.

@@ -1,0 +1,50 @@
+---
+title: Rattle × Reverse Engineering
+description: Why a language whose proofs reach the binary matters for people who take binaries apart.
+---
+
+import { Callout, Cards } from 'nextra/components'
+
+# Rattle × Reverse Engineering
+
+Rattle is not a reverse-engineering tool. It compiles source code down to x86 machine code, while reverse engineering works the other way, from a binary back to an understanding. But the Rattle repository has two pieces that matter a great deal to anyone who analyses binaries:
+
+1. **A formal model of x86 and Linux processes**, with an instruction decoder, written as executable mathematics.
+2. **A language that can prove a parser has no undefined behaviour on any input.** That is exactly the property you want from a tool that opens hostile files.
+
+This section explores both, and includes a working lab you can run today.
+
+<Callout type="info">
+  As far as we know, this is the first public guide and code that use Rattle for reverse-engineering tooling. Rattle itself is a research preview, so treat everything here as an experiment.
+</Callout>
+
+## The problem: analysis tools are attack surface
+
+A disassembler, an ELF or PE parser, or an unpacker reads files that an adversary wrote. Malware authors know this. Analysis tools written in C and C++ have a long history of memory-safety bugs found by fuzzing, and a crafted sample can crash an analyst's tool or, in the worst case, exploit it.
+
+Memory-safe languages remove whole classes of these bugs. Rattle goes further:
+
+| Guarantee | C / C++ | Rust (safe) | Rattle |
+|---|---|---|---|
+| No memory corruption on any input | ✗ | ✓ (if `unsafe` and deps are correct) | ✓, **proven**, `unsafe` included |
+| No panics on any input | ✗ | Only by testing | ✓ with `#[never_panics]` |
+| Always terminates | ✗ | Only by testing | ✓ with `#[total]` |
+| Output matches a reference spec | ✗ | Only by testing | ✓ with an `ensures` contract |
+| Guarantee survives compilation | ✗ | ✗ (LLVM trusted) | ✓ (verified backend) |
+
+The verified [zlib](/examples/zlib) already shows the pattern: a fast decoder proven to return exactly what a simple reference decoder returns. A file-format parser for reverse engineering is the same shape of problem.
+
+## Two directions
+
+<Cards>
+  <Cards.Card title="The x86 model: what it is and how analysts can use it" href="/reverse-engineering/x86-model" />
+  <Cards.Card title="Verified analysis tools: the method" href="/reverse-engineering/verified-tools" />
+  <Cards.Card title="Lab: a panic-free ELF parser (runnable)" href="/reverse-engineering/elf-lab" />
+  <Cards.Card title="Roadmap and how to help" href="/reverse-engineering/roadmap" />
+</Cards>
+
+## What Rattle won't do for you
+
+- It won't disassemble or decompile someone else's binary. Use Ghidra, IDA, Binary Ninja or radare2 for that.
+- It won't hide your own program. A Rattle binary is a normal ELF file and can be analysed like any other. Proofs guarantee behaviour, not secrecy.
+- It makes no claims about timing or side channels.

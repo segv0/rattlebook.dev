@@ -1,0 +1,48 @@
+---
+title: Roadmap
+description: Where the Rattle × Reverse Engineering lab is going, and how to help.
+---
+
+# Roadmap
+
+A community plan, in the order that delivers guarantees soonest. Each step is useful on its own.
+
+## Phase 1: prove the ELF parser (Rattle dialect)
+
+- [x] Panic-free ELF64 parser, tested against `readelf` and mutation fuzzing ([lab](/reverse-engineering/elf-lab))
+- [ ] Build it with Rattle in the Rust dialect, and record the axioms printed
+- [ ] Fix whatever the dialect refuses (method lookup, missing library methods)
+- [ ] Publish the build log on this site
+
+## Phase 2: never panic, always terminate
+
+- [ ] Move `lib.rs` to `lib.rt` with `#![dialect(Rust)]`
+- [ ] Add `#[never_panics]`, then `#![total]`
+- [ ] Remove the dialect from the reader, so bounds are proven rather than checked
+
+## Phase 3: a reference spec
+
+- [ ] A short reference ELF header parser that reads like the gABI
+- [ ] An `ensures` contract: fast parser ≡ reference parser
+- [ ] Extend to program headers, section headers and names
+
+## Phase 4: more formats
+
+- [ ] PE/COFF headers and sections
+- [ ] Mach-O load commands
+- [ ] Symbol tables and string tables
+- [ ] A verified string extractor (`strings`, with offsets)
+
+## Phase 5: x86 (research)
+
+- [ ] Differential testing of a fast instruction-length decoder against the x86 model's Lean decoder
+- [ ] Find out whether a Rattle crate can state contracts against the model's AnTT decoder
+- [ ] Write up results, whether positive or negative
+
+## How to help
+
+- **Have an x86-64 Linux box with 16 GiB RAM?** Phase 1 needs you most: build the lab with Rattle and open an issue with the output.
+- **Know a file format well?** Write a reference parser for it.
+- **Know Lean?** Phase 5 needs people who can read the x86 model.
+
+All work happens in the [Rattlebook repository](https://github.com/segv0/rattlebook). Follow the [contribution rules](/contributing): link upstream, mark goals as goals, and never publish untested code as proven Rattle.
