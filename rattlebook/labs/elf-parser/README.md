@@ -2,6 +2,8 @@
 
 Part of Rattlebook's "Rattle for Reverse Engineering" lab. Full write-up: https://rattlebook.dev/reverse-engineering/elf-lab
 
+Rattlebook is an unofficial community guide and is not affiliated with Anthropic.
+
 ## Status
 
 | Step | Status |
@@ -9,8 +11,8 @@ Part of Rattlebook's "Rattle for Reverse Engineering" lab. Full write-up: https:
 | Builds and passes tests with rustc (edition 2024) | ✅ |
 | Matches `readelf` on 2,668 system binaries and libraries (entry point, segment count, section count, section names) | ✅ |
 | 200,000 mutated inputs + every truncation of a real binary: no panics | ✅ |
-| Builds with Rattle (Rust dialect, memory-safety proofs) | ⏳ not yet tried (needs the Rattle compiler, which takes 32 GiB RAM to build from source); Bazel analysis passes |
-| `#[never_panics]` / `#[total]` contracts | ⏳ planned |
+| Builds with Rattle (Rust dialect), proving that `elfinfo` has no undefined behavior on any input | ✅ no source changes, no axioms printed (29 December 2026, Rattle commit `3237c14`) |
+| `#[never_panics]` / `#[total]` contracts | ⏳ planned; until then "never panics" is tested, not proven |
 | Functional contract against a reference spec | ⏳ planned |
 
 ## Run

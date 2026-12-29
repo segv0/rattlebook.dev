@@ -1,6 +1,6 @@
 ---
 title: 'Lab: a panic-free PE parser'
-description: A runnable PE/COFF parser for Windows .exe and .dll files, written for Rattle's Rust dialect and tested against pefile.
+description: A runnable PE/COFF parser for Windows .exe and .dll files, with memory safety proven by Rattle and tested against pefile.
 ---
 
 import { Callout } from 'nextra/components'
@@ -19,13 +19,17 @@ import { Callout } from 'nextra/components'
 | Every truncation of two handmade files (PE32 and PE32+) | ✅ no panics |
 | 500,000 random mutations of the handmade files | ✅ no panics; 428,777 still had a valid import table |
 | 140,000 random mutations of real files | ✅ no panics; 134,459 still had valid headers |
-| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs the Rattle compiler, which takes 32 GiB RAM to build from source) |
+| Builds with Rattle in the Rust dialect, proofs on | ✅ **first try, no source changes** (29 December 2026) |
+| Memory safety of `pe_parser` and `peinfo` proven by Rattle | ✅ verdict accepted; no axioms printed, no foreign code |
+| Rattle's `peinfo` against rustc's: output, errors and exit code | ✅ identical on the 167 real files and 3,000 mutated ones |
 | `#[never_panics]` / `#[total]` proven by Rattle | ⏳ planned |
 | Functional contract against a reference parser | ⏳ planned |
 
-<Callout type="warning">
-  Until the Rattle rows are green, this parser is "careful Rust", not "proven Rattle". Tests can show that a panic exists, but never that none does.
+<Callout type="info">
+  **What is proven:** `peinfo`, as an executable, has no undefined behavior on any input, assuming [Rattle's trusted base](/security/threat-model) is correct. **What is not:** that it never panics, that it terminates, or that its output is right. For those we only have the tests above.
 </Callout>
+
+Tests can show that a panic exists, but never that none does. That is why the `#[never_panics]` row matters.
 
 ## What makes PE harder than ELF
 
@@ -97,20 +101,26 @@ Imports:
 - **Mutation fuzzing.** Copies with 1–8 random bytes changed, half of them within the first 1 KiB, plus extreme values planted in the headers. Set `PE_CORPUS` to a folder to mutate real files of up to 1 MiB too.
 - **Overflow checks.** In Rattle's Rust dialect, integer overflow panics. rustc's release builds wrap instead, which would hide such a bug, so both labs turn `overflow-checks` on.
 
-## Try it in Rattle
+## Building it with Rattle
 
-`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Bazel's analysis phase accepts it, but nothing has been compiled or proven yet.
+`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Because the crate root is `src/lib.rs`, Rattle treats it as the Rust dialect.
 
 ```bash
 # On x86-64 Linux with AVX2 and 16 GiB RAM, with a clone of anthropics/rattle next to this
 # repository and its compiler already built (rattle/rattle/build/rattle):
 cd rattlebook/labs
-bazel build //pe-parser:pe_parser
+bazel build //pe-parser:peinfo
 ```
 
-<Callout>
-  If you try this, please [open an issue](https://github.com/segv0/rattlebook.dev/issues) with the output, whether it succeeds, fails to build, or prints axioms.
-</Callout>
+What we measured, on a cloud machine with 4 cores and 16 GB of RAM, with Rattle at commit [`3237c14`](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56):
+
+| | Time | Peak memory in use, whole machine |
+|---|---|---|
+| This parser's own proofs and code, with the library already proven | 10 s | 2.6 GiB |
+
+The first build of any lab also proves Rattle's standard library, which took about 8 minutes and 9.9 GiB in the [ELF lab](/reverse-engineering/elf-lab). Memory was sampled every 5 seconds, so a short spike could be missed.
+
+A build that always says yes proves little, so we also gave Rattle two broken programs with the same rule. It refused both: one that reads past the end of a `Vec` through a raw pointer in `unsafe`, and one that uses a `Vec` after dropping it. The second never got as far as a proof, since the borrow checker stopped it.
 
 ## Not supported yet
 

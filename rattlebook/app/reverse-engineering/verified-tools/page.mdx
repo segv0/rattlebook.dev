@@ -24,7 +24,7 @@ Write the parser so it **cannot** panic: no indexing, only `get`; only checked a
 
 **What you get:** a hostile file can make the parser return `Err`, but never crash it or hang it.
 
-The [ELF lab](/reverse-engineering/elf-lab) is written to this discipline already, and is tested with 200,000 mutated inputs. The next step is to have Rattle prove it.
+The [ELF lab](/reverse-engineering/elf-lab) is written to this discipline already, and is tested with 200,000 mutated inputs. Rattle has proven its memory safety. The next step is to prove that it never panics.
 
 ### Level 3: proven to match a reference
 

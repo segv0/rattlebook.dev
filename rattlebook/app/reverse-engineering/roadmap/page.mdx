@@ -10,9 +10,9 @@ A community plan, in the order that delivers guarantees soonest. Each step is us
 ## Phase 1: prove the ELF parser (Rattle dialect)
 
 - [x] Panic-free ELF64 parser, tested against `readelf` and mutation fuzzing ([lab](/reverse-engineering/elf-lab))
-- [ ] Build it with Rattle in the Rust dialect, and record the axioms printed
-- [ ] Fix whatever the dialect refuses (method lookup, missing library methods)
-- [ ] Publish the build log on this site
+- [x] Build it with Rattle in the Rust dialect, and record the axioms printed (none)
+- [x] Fix whatever the dialect refuses (nothing: it built without changes)
+- [x] Publish the measurements on this site ([results](/reverse-engineering/elf-lab#building-it-with-rattle))
 
 ## Phase 2: never panic, always terminate
 
@@ -28,7 +28,7 @@ A community plan, in the order that delivers guarantees soonest. Each step is us
 
 ## Phase 4: more formats
 
-- [x] PE/COFF headers, sections and imports, tested against `pefile` ([lab](/reverse-engineering/pe-lab)); not yet built with Rattle
+- [x] PE/COFF headers, sections and imports, tested against `pefile` ([lab](/reverse-engineering/pe-lab)); memory safety proven by Rattle
 - [ ] Mach-O load commands
 - [ ] Symbol tables and string tables
 - [ ] A verified string extractor (`strings`, with offsets)
@@ -41,7 +41,7 @@ A community plan, in the order that delivers guarantees soonest. Each step is us
 
 ## How to help
 
-- **Have an x86-64 Linux box with 32 GiB RAM?** Phase 1 needs you most: build the lab with Rattle and open an issue with the output.
+- **Have an x86-64 Linux box with a built Rattle compiler?** Reproduce the lab builds and open an issue with your output, or start on Phase 2.
 - **Know a file format well?** Write a reference parser for it.
 - **Know Lean?** Phase 5 needs people who can read the x86 model.
 

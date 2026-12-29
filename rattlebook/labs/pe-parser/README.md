@@ -11,8 +11,8 @@ Rattlebook is an unofficial community guide and is not affiliated with Anthropic
 | Builds and passes tests with rustc (edition 2024), with overflow checks on | ✅ |
 | Matches `pefile` on 167 real Windows binaries (55 x86, 63 x86-64, 49 ARM64): headers, data directories, sections, and all 24,399 imported functions from 1,230 import entries | ✅ |
 | 500,000 mutations of two handmade files, 140,000 of real ones, and every truncation of the handmade ones: no panics | ✅ |
-| Builds with Rattle (Rust dialect, memory-safety proofs) | ⏳ not yet tried (needs the Rattle compiler, which takes 32 GiB RAM to build from source); Bazel analysis passes |
-| `#[never_panics]` / `#[total]` contracts | ⏳ planned |
+| Builds with Rattle (Rust dialect), proving that `peinfo` has no undefined behavior on any input | ✅ no source changes, no axioms printed (29 December 2026, Rattle commit `3237c14`) |
+| `#[never_panics]` / `#[total]` contracts | ⏳ planned; until then "never panics" is tested, not proven |
 | Functional contract against a reference spec | ⏳ planned |
 
 ## Run

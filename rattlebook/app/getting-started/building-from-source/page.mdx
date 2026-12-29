@@ -28,6 +28,10 @@ The result is written to `build/rattle`. Expect **4–6 hours on 12 cores**.
   A healthy run can be **silent for an hour**. It also prints a harmless note that some functions aren't compiled. Neither means something is wrong.
 </Callout>
 
+<Callout type="info">
+  **Our one data point:** on a cloud machine with 4 cores and 16 GB of RAM, the bootstrap finished in about 4 hours 25 minutes of run time. Memory in use, sampled every 20 seconds, peaked at 6.8 GiB. The run was interrupted twice, and we resumed it with our own script around upstream's steps, so some work was done twice. Stages 4 and 5 matched byte for byte. Upstream still asks for 32 GiB, and we haven't tried its tests or the compiler's own proofs on this machine.
+</Callout>
+
 ### Rebuild after changes
 
 ```bash

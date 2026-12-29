@@ -1,6 +1,6 @@
 ---
 title: 'Lab: a panic-free ELF parser'
-description: A runnable ELF64 parser written for Rattle's Rust dialect, tested against readelf and 200,000 mutated inputs.
+description: A runnable ELF64 parser whose memory safety is proven by Rattle, tested against readelf and 200,000 mutated inputs.
 ---
 
 import { Callout, FileTree } from 'nextra/components'
@@ -18,12 +18,14 @@ import { Callout, FileTree } from 'nextra/components'
 | Differential test against `readelf`: section names | ✅ 2,668 / 2,668 match |
 | Every truncation of a real binary (first 16 KiB) | ✅ no panics |
 | 200,000 random mutations of a real binary | ✅ no panics; 143,207 still parsed and went through every accessor |
-| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs the Rattle compiler, which takes 32 GiB RAM to build from source) |
+| Builds with Rattle in the Rust dialect, proofs on | ✅ **first try, no source changes** (29 December 2026) |
+| Memory safety of `elf_parser` and `elfinfo` proven by Rattle | ✅ verdict accepted; no axioms printed, no foreign code |
+| Rattle's `elfinfo` against rustc's: output, errors and exit code | ✅ identical on 3,156 ELF files and 3,000 mutated ones |
 | `#[never_panics]` / `#[total]` proven by Rattle | ⏳ planned |
 | Functional contract against a reference parser | ⏳ planned |
 
-<Callout type="warning">
-  Until the Rattle rows are green, this parser is "careful Rust", not "proven Rattle". The tests show the discipline works; Rattle's proofs are what will make it a guarantee.
+<Callout type="info">
+  **What is proven:** `elfinfo`, as an executable, has no undefined behavior on any input, assuming [Rattle's trusted base](/security/threat-model) is correct. **What is not:** that it never panics, that it terminates, or that its output is right. For those we only have the tests above.
 </Callout>
 
 ## Layout
@@ -109,20 +111,27 @@ Segments:
 - **Truncation.** Every prefix of a real binary, up to 16 KiB, is parsed and every accessor is called.
 - **Mutation fuzzing.** 200,000 copies of a real binary with 1–8 random bytes changed, biased toward the headers, plus extreme values planted in offset and count fields. The test asserts that at least 10% still parse, so it really reaches deep code.
 
-## Try it in Rattle
+## Building it with Rattle
 
-`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Bazel's analysis phase accepts it, but nothing has been compiled or proven yet. Because the crate root is `src/lib.rs`, Rattle treats it as the Rust dialect.
+`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Because the crate root is `src/lib.rs`, Rattle treats it as the Rust dialect.
 
 ```bash
 # On x86-64 Linux with AVX2 and 16 GiB RAM, with a clone of anthropics/rattle next to this
 # repository and its compiler already built (rattle/rattle/build/rattle):
-cd labs
-bazel build //elf-parser:elf_parser
+cd rattlebook/labs
+bazel build //elf-parser:elfinfo
 ```
 
-<Callout>
-  If you try this, please [open an issue](https://github.com/segv0/rattlebook.dev/issues) with the output, whether it succeeds, fails to build, or prints axioms. That result is the next row of the status table.
-</Callout>
+What we measured, on a cloud machine with 4 cores and 16 GB of RAM, with Rattle at commit [`3237c14`](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56):
+
+| | Time | Peak memory in use, whole machine |
+|---|---|---|
+| First build, which also proves Rattle's standard library | 8 min 2 s | 9.9 GiB |
+| This parser's own proofs and code, with the library already proven | 9 s | 2.3 GiB |
+
+Each figure is from one run, the second with Bazel already running. Memory was sampled every 5 seconds, so a short spike could be missed.
+
+A build that always says yes proves little, so we also gave Rattle two broken programs with the same rule. It refused both: one that reads past the end of a `Vec` through a raw pointer in `unsafe`, and one that uses a `Vec` after dropping it. The second never got as far as a proof, since the borrow checker stopped it.
 
 ## Not supported yet
 
