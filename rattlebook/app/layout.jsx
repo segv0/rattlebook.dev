@@ -4,7 +4,7 @@ import { getPageMap } from 'nextra/page-map'
 import 'nextra-theme-docs/style.css'
 import './globals.css'
 
-const REPO = 'https://github.com/segv0/rattlebook'
+const REPO = 'https://github.com/segv0/rattlebook.dev'
 
 export const metadata = {
   title: {
@@ -40,7 +40,7 @@ export default async function RootLayout({ children }) {
         <Layout
           navbar={navbar}
           pageMap={await getPageMap()}
-          docsRepositoryBase={`${REPO}/tree/main`}
+          docsRepositoryBase={`${REPO}/tree/main/rattlebook`}
           copyPageButton={false}
           editLink={null}
           feedback={{ content: null }}

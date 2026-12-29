@@ -19,7 +19,7 @@ Each page is `app/<section>/<page>/page.mdx`. Sidebar order is set by `_meta.js`
 ## Deploy on Vercel
 
 1. Push this folder to a GitHub repository.
-2. If the repository is not `segv0/rattlebook`, change `REPO` in `app/layout.jsx`.
+2. If the repository is not `segv0/rattlebook.dev`, change `REPO` in `app/layout.jsx`.
 3. On vercel.com: **Add New → Project → Import** the repository. The Next.js preset is detected automatically. No settings need changing.
 4. Optional: **Settings → Domains** to attach a custom domain.
 
