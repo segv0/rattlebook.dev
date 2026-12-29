@@ -1,0 +1,20 @@
+[package]
+name = "pe-parser"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "A panic-free PE/COFF parser written for the Rattle Rust dialect"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "peinfo"
+path = "src/main.rs"
+
+[profile.test]
+opt-level = 2
+
+# Overflow panics in the Rust dialect, so the tests have to catch it in release builds too.
+[profile.release]
+overflow-checks = true

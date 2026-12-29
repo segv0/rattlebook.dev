@@ -1,0 +1,17 @@
+# NOT YET BUILT WITH RATTLE. Only Bazel's analysis phase has been checked.
+# From the labs/ folder:  bazel build //pe-parser:pe_parser
+# The rule finds src/lib.rs by itself. A .rs root is in the Rust dialect: safety proofs, no contracts.
+load("@rattle//bazel:rules.bzl", "rattle_binary", "rattle_library")
+
+rattle_library(
+    name = "pe_parser",
+    deps = ["@rattle//library/std"],
+)
+
+rattle_binary(
+    name = "peinfo",
+    deps = [
+        ":pe_parser",
+        "@rattle//library/std",
+    ],
+)

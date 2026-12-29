@@ -1,0 +1,117 @@
+---
+title: 'Lab: a panic-free PE parser'
+description: A runnable PE/COFF parser for Windows .exe and .dll files, written for Rattle's Rust dialect and tested against pefile.
+---
+
+import { Callout } from 'nextra/components'
+
+# Lab: a panic-free PE parser
+
+`pe-parser` reads the headers, sections and import table of Windows `.exe` and `.dll` files. It follows the same [Level 2 discipline](/reverse-engineering/verified-tools) as the [ELF lab](/reverse-engineering/elf-lab): no `unsafe`, no dependencies, and no way to panic on malformed input. It ships with `peinfo`, a small command-line viewer. The code lives under [`labs/pe-parser`](https://github.com/segv0/rattlebook.dev/tree/main/rattlebook/labs/pe-parser).
+
+## Status
+
+| Step | Result |
+|---|---|
+| Builds and passes tests with rustc (edition 2024), with overflow checks on | ✅ |
+| Differential test against `pefile`: headers, data directories and sections | ✅ 167 / 167 real binaries match (55 x86, 63 x86-64, 49 ARM64) |
+| Differential test against `pefile`: imports | ✅ all 24,399 functions match, 234 of them by ordinal |
+| Every truncation of two handmade files (PE32 and PE32+) | ✅ no panics |
+| 500,000 random mutations of the handmade files | ✅ no panics; 428,777 still had a valid import table |
+| 140,000 random mutations of real files | ✅ no panics; 134,459 still had valid headers |
+| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs the Rattle compiler, which takes 32 GiB RAM to build from source) |
+| `#[never_panics]` / `#[total]` proven by Rattle | ⏳ planned |
+| Functional contract against a reference parser | ⏳ planned |
+
+<Callout type="warning">
+  Until the Rattle rows are green, this parser is "careful Rust", not "proven Rattle". Tests can show that a panic exists, but never that none does.
+</Callout>
+
+## What makes PE harder than ELF
+
+An ELF section table gives file offsets directly. A PE import table is a chain of **relative virtual addresses**: where things will be in memory, not where they are in the file. Each hop has to be translated through the section table, and a hostile file controls every number in it.
+
+```rust filename="src/lib.rs"
+pub fn file_offset(&self, rva: u32) -> Result<usize, Error> {
+    for s in &self.sections {
+        if rva >= s.rva && rva - s.rva < s.raw_size {
+            // Windows reads sections from whole 512-byte sectors, unless the file's alignment is smaller.
+            let start = if self.header.file_alignment < 512 {
+                s.raw_offset
+            } else {
+                s.raw_offset - s.raw_offset % 512
+            };
+            return add(start as usize, (rva - s.rva) as usize);
+        }
+    }
+    // ...
+}
+```
+
+The offset it returns is still untrusted. It may lie past the end of the file, so the next read goes through the same bounds-checked `Reader` as everything else.
+
+## Limits
+
+The lists of libraries and functions end with a zero entry, which a hostile file can leave out. So every loop has a fixed bound, and the parser returns `Err` past it:
+
+| Limit | Value |
+|---|---|
+| Sections | 256 |
+| Libraries | 4,096 |
+| Imported functions, over all libraries | 65,536 |
+| Length of a name | 4,096 bytes |
+
+These are this parser's choices, not the format's.
+
+## Run it
+
+```bash
+cd rattlebook/labs/pe-parser
+cargo test --release
+cargo run --release -- program.exe
+```
+
+```text
+Format:        PE32+
+Machine:       x86-64 (0x8664)
+Kind:          EXE
+Image base:    0x140000000
+Entry point:   0x427c (relative)
+
+Sections:
+  .text     addr 0x00001000  size 0x0000ee21  off 0x00000400  filesz 0x0000f000
+  .rdata    addr 0x00010000  size 0x00003844  off 0x0000f400  filesz 0x00003a00
+  ...
+
+Imports:
+  KERNEL32.dll (83)
+    ExitProcess
+    GetCommandLineW
+    ...
+```
+
+## How it was tested
+
+- **Handmade files.** The tests build a PE32 and a PE32+ file byte by byte and check every field that the parser reports.
+- **Differential testing.** `peinfo --dump` prints a fixed form that `tools/compare_pefile.py` compares with [pefile](https://github.com/erocarrera/pefile). The 167 files are the distinct `.exe`, `.dll` and `.pyd` files in Windows wheels of 13 popular Python packages. They are ordinary programs, not malware, so this says little about how the two agree on malformed files.
+- **Mutation fuzzing.** Copies with 1–8 random bytes changed, half of them within the first 1 KiB, plus extreme values planted in the headers. Set `PE_CORPUS` to a folder to mutate real files of up to 1 MiB too.
+- **Overflow checks.** In Rattle's Rust dialect, integer overflow panics. rustc's release builds wrap instead, which would hide such a bug, so both labs turn `overflow-checks` on.
+
+## Try it in Rattle
+
+`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Bazel's analysis phase accepts it, but nothing has been compiled or proven yet.
+
+```bash
+# On x86-64 Linux with AVX2 and 16 GiB RAM, with a clone of anthropics/rattle next to this
+# repository and its compiler already built (rattle/rattle/build/rattle):
+cd rattlebook/labs
+bazel build //pe-parser:pe_parser
+```
+
+<Callout>
+  If you try this, please [open an issue](https://github.com/segv0/rattlebook.dev/issues) with the output, whether it succeeds, fails to build, or prints axioms.
+</Callout>
+
+## Not supported yet
+
+Delay-loaded and bound imports, exports, relocations, resources, .NET metadata, certificates, the Rich header, and COFF object files.

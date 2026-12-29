@@ -13,7 +13,7 @@ import { Callout, FileTree } from 'nextra/components'
 
 | Step | Result |
 |---|---|
-| Builds and passes tests with rustc (edition 2024) | ✅ |
+| Builds and passes tests with rustc (edition 2024), with overflow checks on | ✅ |
 | Differential test against `readelf`: entry point, segment count and section count | ✅ 2,668 / 2,668 system binaries and libraries match |
 | Differential test against `readelf`: section names | ✅ 2,668 / 2,668 match |
 | Every truncation of a real binary (first 16 KiB) | ✅ no panics |
