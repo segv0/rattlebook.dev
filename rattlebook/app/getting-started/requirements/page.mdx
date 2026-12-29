@@ -9,7 +9,9 @@ import { Callout } from 'nextra/components'
 
 Rattle currently supports **only x86-64 Linux**. There are three levels of commitment, and each needs more machine than the last.
 
-## 1. Run the examples (prebuilt toolchain via Bazel)
+## 1. Run the examples
+
+You need a `build/rattle` compiler first. Upstream's README tells you to [build it from source](/getting-started/building-from-source), which needs the larger machine in level 3. The numbers below apply once you have it.
 
 | Resource | Needed |
 |---|---|
@@ -19,7 +21,7 @@ Rattle currently supports **only x86-64 Linux**. There are three levels of commi
 | Network | Yes (Bazel fetches dependencies) |
 | Tools | `gcc`, and [Bazelisk](https://github.com/bazelbuild/bazelisk) installed as `bazel` |
 
-The first build checks the logic and the standard library, which takes roughly **5 minutes on 12 cores**.
+With the compiler in place, the first build checks the logic and the standard library, which takes roughly **5 minutes on 12 cores**.
 
 ## 2. Run the test suite
 

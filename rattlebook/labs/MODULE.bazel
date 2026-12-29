@@ -1,0 +1,10 @@
+"""Builds the labs with Rattle. Follows rattle/tests/outside in the upstream repository.
+
+Expects a clone of github.com/anthropics/rattle next to this site's repository. If yours is elsewhere, change `path`.
+"""
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../../rattle/rattle",
+)

@@ -18,7 +18,7 @@ import { Callout, FileTree } from 'nextra/components'
 | Differential test against `readelf`: section names | ✅ 2,668 / 2,668 match |
 | Every truncation of a real binary (first 16 KiB) | ✅ no panics |
 | 200,000 random mutations of a real binary | ✅ no panics; 143,207 still parsed and went through every accessor |
-| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs x86-64 Linux with 16 GiB RAM) |
+| Builds with Rattle in the Rust dialect | ⏳ **not yet tried** (needs the Rattle compiler, which takes 32 GiB RAM to build from source) |
 | `#[never_panics]` / `#[total]` proven by Rattle | ⏳ planned |
 | Functional contract against a reference parser | ⏳ planned |
 
@@ -111,12 +111,13 @@ Segments:
 
 ## Try it in Rattle
 
-The folder includes a draft `BUILD.bazel`. Because the crate root is `src/lib.rs`, Rattle should treat it as the Rust dialect.
+`labs/` is a Bazel module that depends on Rattle, modelled on upstream's `rattle/tests/outside`. Bazel's analysis phase accepts it, but nothing has been compiled or proven yet. Because the crate root is `src/lib.rs`, Rattle treats it as the Rust dialect.
 
 ```bash
-# On x86-64 Linux with AVX2 and 16 GiB RAM, inside a Bazel module that depends on @rattle
-# (see rattle/tests/outside upstream):
-bazel build //labs/elf-parser:elf_parser
+# On x86-64 Linux with AVX2 and 16 GiB RAM, with a clone of anthropics/rattle next to this
+# repository and its compiler already built (rattle/rattle/build/rattle):
+cd labs
+bazel build //elf-parser:elf_parser
 ```
 
 <Callout>

@@ -9,7 +9,7 @@ Part of Rattlebook's "Rattle for Reverse Engineering" lab. Full write-up: https:
 | Builds and passes tests with rustc (edition 2024) | ✅ |
 | Matches `readelf` on 2,668 system binaries and libraries (entry point, segment count, section count, section names) | ✅ |
 | 200,000 mutated inputs + every truncation of a real binary: no panics | ✅ |
-| Builds with Rattle (Rust dialect, memory-safety proofs) | ⏳ not yet tried (needs x86-64 Linux, 16 GiB RAM) |
+| Builds with Rattle (Rust dialect, memory-safety proofs) | ⏳ not yet tried (needs the Rattle compiler, which takes 32 GiB RAM to build from source); Bazel analysis passes |
 | `#[never_panics]` / `#[total]` contracts | ⏳ planned |
 | Functional contract against a reference spec | ⏳ planned |
 
