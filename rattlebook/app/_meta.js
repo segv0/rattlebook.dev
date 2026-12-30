@@ -9,5 +9,6 @@ export default {
   'ai-agents': 'Using Rattle with AI',
   security: 'Security',
   faq: 'FAQ',
+  contributors: 'Meet the Contributors',
   contributing: 'Contributing'
 }
